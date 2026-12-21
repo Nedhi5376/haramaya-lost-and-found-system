@@ -2,7 +2,6 @@
 
 # 🎓 Haramaya University — Lost and Found Item Management System
 
-**Group 20 · Event-Driven Programming Course Project**
 
 ![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Web%20API-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
 ![SQL Server](https://img.shields.io/badge/Microsoft%20SQL%20Server-3NF%20%7C%209%20Tables-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)
