@@ -47,14 +47,71 @@ The **Lost and Found Item Management System** enables the Haramaya University co
 
 ---
 
-## 👥 Team Structure & Ownership
+## 👥 Team Structure & Assigned Roles
 
-| Member | Role | Assigned Ownership | Branch |
-| :--- | :--- | :--- | :---: |
-| **Yihune Belay** | Project Coordinator & Backend Core | `backend/` scaffold, SQL Server `AppDbContext`, `/docs/api-contract.md`, Auth (`US-01`, `US-02`), Claim Review (`US-10`), Handover (`US-11`), Dashboard (`US-12`), Reports (`US-14`), BE PR reviews | `backend` |
-| **Burka Mahammed** | Backend Developer | SQL Server migration & seed verification, Lost/Found Reports (`US-03`–`US-05`), Search (`US-06`), Verification (`US-07`), Matching (`US-08`), Submit Claim (`US-09`), Admin Users & Ref Data (`US-13`) | `backend` |
-| **Nedhi Jemal** | Frontend Core | `frontend/` scaffold, routing, `AuthContext`, API client + mock toggle, Auth/Search/Officer/Admin/Reports pages (`US-01`, `US-02`, `US-06`–`US-08`, `US-10`, `US-11`, `US-13`, `US-14`), FE PR reviews | `frontend` |
-| **Nejash Anwar** | Frontend Developer | Reusable UI components (`StatusBadge`, `Modal`, `EmptyState`, tables/inputs), Lost/Found forms (`US-03`–`US-05`), Claim modal (`US-09`), My Activity 3-tab Dashboard (`US-12`), mobile responsiveness | `frontend` |
+| Member | Role | Branch | Review / Next Step |
+| :--- | :--- | :---: | :--- |
+| **Yihune Belay** | Project Coordinator & Backend Core | `backend` | Review & merge Burka's PRs into `backend` |
+| **Burka Mahammed** | Backend Developer | `backend` | Start with `be/us-13-reference-data` |
+| **Nedhi Jemal** | Frontend Core | `frontend` | Review & merge Nejash's PRs into `frontend` |
+| **Nejash Anwar** | Frontend Developer | `frontend` | Start with `fe/ui-components` |
+
+### 1. Yihune Belay — Project Coordinator & Backend Core (`backend` branch)
+- **Foundation:** Push `backend/` scaffold, SQL Server `AppDbContext` (9 tables, 16 FKs, `CHECK` constraints, filtered unique indexes), `SeedData`, `GlobalExceptionMiddleware`, and JWT auth config.
+- **Assigned Stories:**
+  - **US-01:** User Registration (`POST /api/auth/register`)
+  - **US-02:** User Login (`POST /api/auth/login`)
+  - **US-10:** Review Claims (`GET /api/officer/claims/pending`, `PATCH .../approve`, `PATCH .../reject`)
+  - **US-11:** Record Item Handover (`POST /api/officer/handovers`)
+  - **US-12:** View Personal Dashboard (`GET /api/my-activity`)
+  - **US-14:** Generate Reports (`GET /api/reports/summary?startDate=&endDate=`)
+- **Review Duty:** Review & merge Burka's PRs into `backend`.
+
+### 2. Burka Mahammed — Backend Developer (`backend` branch)
+- **Foundation:** Pull `backend`, configure SQL Server locally, run migration/seed check to verify all 9 tables.
+- **Assigned Stories:**
+  - **US-03:** Report Lost Item (`POST /api/lost-reports`, photo JPG/PNG ≤ 2 MB)
+  - **US-04:** Report Found Item (`POST /api/found-items`)
+  - **US-05:** Edit or Cancel Report (`PUT /api/lost-reports/{id}`, `PATCH .../cancel`)
+  - **US-06:** Search & Filter Items (`GET /api/found-items` — exclude `privateDetails`)
+  - **US-07:** Verify Found Item (`GET .../pending`, `PATCH .../verify`, `PATCH .../reject`)
+  - **US-08:** Match Lost & Found Items (`GET .../suggested-matches`, `POST /api/officer/matches`)
+  - **US-09:** Submit Ownership Claim (`POST /api/claims`)
+  - **US-13:** Manage Users & Reference Data (`/api/admin/users`, `/categories`, `/locations`)
+- **Start Here:** Pull `backend` and create branch `be/us-13-reference-data`.
+
+### 3. Nedhi Jemal — Frontend Core (`frontend` branch)
+- **Foundation:** Push `frontend/` scaffold, routing, `AuthContext`, `ProtectedRoute`, API client with mock JSON toggle (`VITE_USE_MOCK_API=true`).
+- **Assigned Stories:**
+  - **US-01:** Register page (`/register`)
+  - **US-02:** Login & Access Denied pages (`/login`, `/unauthorized`)
+  - **US-06:** Search & Filter Found Items (`/found-items`)
+  - **US-07:** Officer Verification Queue (`/officer/verification`)
+  - **US-08:** Officer Suggested Matches (`/officer/matches/:foundItemId`)
+  - **US-10:** Officer Claim Review side-by-side (`/officer/claims`)
+  - **US-11:** Officer Handover form (`/officer/handovers`)
+  - **US-13:** Admin Users & Reference Data (`/admin/users`, `/admin/reference-data`)
+  - **US-14:** Operational Reports (`/reports`)
+- **Review Duty:** Review & merge Nejash's PRs into `frontend`.
+
+### 4. Nejash Anwar — Frontend Developer (`frontend` branch)
+- **Foundation:** Pull `frontend`, build reusable UI components (`StatusBadge`, `Button`, `InputField`, `Modal`, `EmptyState`, tables).
+- **Assigned Stories:**
+  - **US-03:** Report Lost Item form (`/lost/new`, date & 2 MB JPG/PNG validation)
+  - **US-04:** Report Found Item form (`/found/new`, public + private details)
+  - **US-05:** Edit / Cancel Lost Report modal (`/my-activity`)
+  - **US-09:** Submit Ownership Claim modal (`/found-items/:id`, proof ≥ 15 chars)
+  - **US-12:** My Activity 3-tab Dashboard (`/my-activity` + pickup info & rejection reasons)
+- **Extra:** Verify mobile responsiveness across all pages (`NFR-08`).
+- **Start Here:** Pull `frontend` and create branch `fe/ui-components`.
+
+---
+
+## ✅ Working Rules (No Waiting & No Conflicts)
+
+1. Frontend builds immediately using mock JSON from [`docs/api-contract.md`](./docs/api-contract.md) and switches to the live API as backend PRs are merged.
+2. Never push directly to `main`, `backend`, or `frontend` — always pull first and use feature branches (`be/us-xx-...` or `fe/us-xx-...`).
+3. **Daily Check-in:** Post `Name | Done (Task ID) | Next (Task ID) | Blocker` in the group chat.
 
 ---
 
@@ -68,3 +125,4 @@ haramaya-lost-and-found-system/
 ├── backend/                   # ASP.NET Core Web API + Microsoft SQL Server
 ├── frontend/                  # Web SPA + Mock API layer
 └── README.md
+```
