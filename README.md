@@ -1,124 +1,71 @@
-# Haramaya University Lost and Found Item Management System
+<div align="center">
 
-## Project Overview
+# 🎓 Haramaya University — Lost and Found Item Management System
 
-The **Lost and Found Item Management System** is a web-based application designed to help the Haramaya University community report lost items, register found items, search for reported items, submit ownership claims, and manage the item recovery process.
-The system provides separate functionalities for Campus Users, Lost and Found Officers, and System Administrators.
+**Group 20 · Event-Driven Programming Course Project**
 
-## Project Team - Group 20
+![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Web%20API-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
+![SQL Server](https://img.shields.io/badge/Microsoft%20SQL%20Server-3NF%20%7C%209%20Tables-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)
+![JWT Auth](https://img.shields.io/badge/Auth-JWT%20%2B%20RBAC-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
+![Status](https://img.shields.io/badge/Status-In%20Development-2EA44F?style=for-the-badge)
 
-| No. | Team Member | Student ID | Main Responsibility |
-|---|---|---|---|
-| 1 | Yihune Belay | 1063/15 | Core System, Authentication & Administration |
-| 2 | Nedhi Jemal | 5376/16 | Campus User Module |
-| 3 | Burka Mahammed | 0260/15 | Officer Verification & Matching |
-| 4 | Nejash Anwar | 0855/15 | Claims, Handover & Reports |
+*A centralized web application replacing paper registers, notice boards, and informal social media groups at Haramaya University.*
 
-## Technology Stack
+[API Contract](./docs/api-contract.md) · [Git Workflow](./docs/contributing.md) · [Figma Design]([INSERT_FIGMA_LINK_HERE](https://www.figma.com/proto/LzFrCUXJXqaY07UIt0jJk4/Untitled?node-id=3-17&t=6Gac4TVV9RDKXluM-0&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=3%3A2&show-proto-sidebar=1))
 
-### Frontend
-- React
-- JavaScript / TypeScript
-- CSS
+</div>
 
-### Backend
-- ASP.NET Core Web API
-- C#
+---
 
-### Database
-- Microsoft SQL Server
-- Entity Framework Core
+## 📌 Overview
 
-### Development Tools
-- Visual Studio / VS Code
-- Git and GitHub
-- Postman
-- Figma
+The **Lost and Found Item Management System** enables the Haramaya University community to report, verify, match, claim, and return lost and found belongings in one place with full handover traceability.
 
-## System Modules and Responsibilities
+* **3 User Roles:** `Campus User`, `Lost & Found Officer`, `System Administrator`
+* **14 User Stories:** `US-01` through `US-14` (Mini-SRS Baseline)
+* **9 Normalized Tables (3NF):** 16 foreign keys with `ON DELETE NO ACTION`
 
-### 1. Core System & Administration - Yihune Belay
-- Backend project setup and configuration
-- Database connection and Entity Framework Core
-- User registration and authentication
-- Role-Based Authorization
-- User Management
-- Item Category Management
-- Campus Location Management
-- Core system integration
+---
 
-### 2. Campus User Module - Nedhi Jemal
-- Campus User Dashboard
-- Report Lost Item
-- Report Found Item
-- Search and Filter Found Items
-- Found Item Details
-- Submit Ownership Claim
-- My Activity
+## 🔗 Project Links & Documentation
 
-### 3. Officer Verification & Matching Module - Burka Mahammed
-- Officer Dashboard
-- Found Item Verification Queue
-- Verify and Reject Found Items
-- Storage Bin Code Management
-- Lost and Found Item Matching
-- Confirm Matches
-- Officer Search and Filtering
+| Resource | Location | Description |
+| :--- | :--- | :--- |
+| **GitHub Repository** | [nedhi5376/haramaya-lost-and-found-system](https://github.com/nedhi5376/haramaya-lost-and-found-system) | Main monorepo (`backend/`, `frontend/`, `docs/`) |
+| **API Contract** | [`docs/api-contract.md`](./docs/api-contract.md) | Shared endpoints, JSON envelopes, and mock strategy |
+| **Git Workflow** | [`docs/contributing.md`](./docs/contributing.md) | Branching, commit prefixes, and conflict prevention |
+| **UI/UX Design** | `[Paste Figma Link Here]` | Figma screens mapped to `US-01` – `US-14` |
+| **Baseline Docs** | `miniSRS_group20.pdf` · `Group20_Deliverable2.pdf` | Official Mini-SRS and SQL Server Logical Schema |
 
-### 4. Claims, Handover & Reports Module - Nejash Anwar
-- Claims Review Queue
-- Claim Approval and Rejection
-- Automatic Rejection of Other Pending Claims
-- Record Physical Handover
-- Officer Reports
-- Administrator Reports
-- Aging Unclaimed Items
+---
 
-## Project Structure
+## 🛠 Technology Stack
+
+* **Backend:** C#, ASP.NET Core Web API (REST)
+* **Database:** Microsoft SQL Server (`Microsoft.EntityFrameworkCore.SqlServer`)
+* **Frontend:** Web SPA (in `/frontend`)
+* **Security:** JWT Bearer Tokens, password hashing (≥ 8 chars), role-based authorization, private item details hidden from Campus Users
+
+---
+
+## 👥 Team Structure & Ownership
+
+| Member | Role | Assigned Ownership | Branch |
+| :--- | :--- | :--- | :---: |
+| **Yihune Belay** | Project Coordinator & Backend Core | `backend/` scaffold, SQL Server `AppDbContext`, `/docs/api-contract.md`, Auth (`US-01`, `US-02`), Claim Review (`US-10`), Handover (`US-11`), Dashboard (`US-12`), Reports (`US-14`), BE PR reviews | `backend` |
+| **Burka Mahammed** | Backend Developer | SQL Server migration & seed verification, Lost/Found Reports (`US-03`–`US-05`), Search (`US-06`), Verification (`US-07`), Matching (`US-08`), Submit Claim (`US-09`), Admin Users & Ref Data (`US-13`) | `backend` |
+| **Nedhi Jemal** | Frontend Core | `frontend/` scaffold, routing, `AuthContext`, API client + mock toggle, Auth/Search/Officer/Admin/Reports pages (`US-01`, `US-02`, `US-06`–`US-08`, `US-10`, `US-11`, `US-13`, `US-14`), FE PR reviews | `frontend` |
+| **Nejash Anwar** | Frontend Developer | Reusable UI components (`StatusBadge`, `Modal`, `EmptyState`, tables/inputs), Lost/Found forms (`US-03`–`US-05`), Claim modal (`US-09`), My Activity 3-tab Dashboard (`US-12`), mobile responsiveness | `frontend` |
+
+---
+
+## 📂 Repository Structure
 
 ```text
 haramaya-lost-and-found-system/
-├── frontend/
-│   └── React Application
-├── backend/
-│   └── ASP.NET Core Web API
-├── database/
-│   └── SQL Scripts and Migrations
-├── documentation/
-│   └── Project Documentation
+├── docs/
+│   ├── api-contract.md        # Shared Backend–Frontend API agreement
+│   └── contributing.md        # Git branching, prefixes & conflict rules
+├── backend/                   # ASP.NET Core Web API + Microsoft SQL Server
+├── frontend/                  # Web SPA + Mock API layer
 └── README.md
-```
-
-## Git Collaboration Guidelines
-1. Clone the repository before starting development.
-2. Create a separate feature branch for your assigned module.
-3. Do not directly push unfinished work to the main branch.
-4. Commit changes regularly with meaningful commit messages.
-5. Create a Pull Request before merging into the main branch.
-6. Review code and resolve conflicts together.
-7. Test your module before requesting integration.
-
-### Branch Naming
-
-| Member | Branch |
-|---|---|
-| Yihune Belay | `feature/core-admin` |
-| Nedhi Jemal | `feature/campus-user` |
-| Burka Mahammed | `feature/officer-verification` |
-| Nejash Anwar | `feature/claims-handover-reports` |
-
-## Development Workflow
-1. Project Setup
-2. Database and Backend Development
-3. Frontend Development
-4. API Integration
-5. Testing and Debugging
-6. System Integration
-7. Final Demonstration
-
-## Important Note
-All implementations must follow the approved Group 20 Mini SRS, database design, business rules, and Haramaya University project guidelines.
-
----
-**Haramaya University - Software Engineering**
-**Group 20 | Lost and Found Item Management System**
