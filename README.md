@@ -58,11 +58,6 @@ The **Lost and Found Item Management System** enables the Haramaya University co
 | M5: Dashboard & Reports | US-12, US-14 | Yihune (US-12) · Burka (US-14) | Nedhi Jemal |
 | M6: Admin | US-13 | Yihune (users) · Burka (categories, locations) | Nedhi Jemal |
 
-### Conflict Prevention Rules
-1. Shared files (`Program.cs`, `AppDbContext.cs`) and (`AppRoutes.jsx`, `axiosClient.js`, layouts) 
-2. No direct pushes to `main`, `backend`, or `frontend` — work on feature branches (`be/us-xx-...` or `fe/us-xx-...`) and open PRs.
-
-
 ---
 
 ## 📂 Repository Structure
