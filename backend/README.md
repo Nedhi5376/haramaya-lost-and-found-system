@@ -72,7 +72,7 @@ This folder contains the **foundation structure** (folders, layers, and placehol
 - **Run API:** `dotnet run` → Swagger at `http://localhost:5000/swagger` (or the URL printed by `dotnet run`)
 - **Local secrets:** set `Jwt:Key` (and optionally `ConnectionStrings:DefaultConnection`) with `dotnet user-secrets`; never commit them.
 - **Seeded data:** 3 roles + default Admin `admin@haramaya.edu.et` with seed password `ChangeMe@123` (**change before final demo**).
-- **Live endpoints:** `POST /api/auth/register`, `POST /api/auth/login` (`US-01`, `US-02`); `POST /api/lost-reports`, `POST /api/found-items` (`US-03`, `US-04`). Uploaded photos are served from `/uploads/lost-photos/`.
+- **Live endpoints:** `POST /api/auth/register`, `POST /api/auth/login` (`US-01`, `US-02`); `POST /api/lost-reports`, `POST /api/found-items` (`US-03`, `US-04`); `GET /api/my-activity` (`US-12`); `GET /api/admin/users`, `PATCH /api/admin/users/{id}` (`US-13`). Uploaded photos are served from `/uploads/lost-photos/`.
 
 **What to do next:**
 1. Create short-lived feature branches from `backend` as `be/us-xx-<short-name>`.
