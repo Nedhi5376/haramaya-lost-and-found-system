@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertCircle, PackagePlus, Search } from "lucide-react";
+import { AlertCircle, Ban, PackagePlus, Pencil, Search } from "lucide-react";
 import Card from "../../components/ui/Card";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
@@ -8,15 +8,64 @@ import Field from "../../components/ui/Field";
 import { Drawer } from "../../components/ui/Modal";
 import { KeyValueList } from "../../components/ui/Card";
 import { formatDisplayDate } from "../../utils/format";
+import { CATEGORIES, LOCATIONS } from "../../data/constants";
 
-export default function MyReports({ reports, onNavigate }) {
+export default function MyReports({ reports, onNavigate, onEditReport, onCancelReport }) {
   const [typeFilter, setTypeFilter] = useState("All");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [error, setError] = useState("");
+  const today = new Date().toISOString().slice(0, 10);
+  const selectedReport = selected ? reports.find((r) => r.id === selected.id) || selected : null;
+  const canModifySelected =
+    selectedReport?.type === "Lost" && ["Open", "Searching"].includes(selectedReport.status);
 
   const filtered = reports
     .filter((r) => typeFilter === "All" || r.type === typeFilter)
     .filter((r) => !query || `${r.id} ${r.title} ${r.location}`.toLowerCase().includes(query.toLowerCase()));
+
+  const closeDetails = () => {
+    setSelected(null);
+    setDraft(null);
+    setEditing(false);
+    setConfirmCancel(false);
+    setError("");
+  };
+
+  const startEditing = () => {
+    setDraft({
+      title: selectedReport.title,
+      category: selectedReport.category,
+      location: selectedReport.location,
+      date: selectedReport.date,
+      description: selectedReport.description,
+    });
+    setEditing(true);
+    setConfirmCancel(false);
+    setError("");
+  };
+
+  const handleEdit = (e) => {
+    e.preventDefault();
+    const result = onEditReport(selectedReport.id, draft);
+    if (!result.success) {
+      setError(result.message);
+      return;
+    }
+    closeDetails();
+  };
+
+  const handleCancel = () => {
+    const result = onCancelReport(selectedReport.id);
+    if (!result.success) {
+      setError(result.message);
+      return;
+    }
+    closeDetails();
+  };
 
   const columns = [
     {
@@ -73,32 +122,122 @@ export default function MyReports({ reports, onNavigate }) {
       </Card>
 
       <Drawer
-        open={Boolean(selected)}
-        onClose={() => setSelected(null)}
-        title={selected?.title || ""}
-        subtitle={selected ? `${selected.type} report · ${selected.id}` : ""}
+        open={Boolean(selectedReport)}
+        onClose={closeDetails}
+        title={editing ? "Edit lost report" : selectedReport?.title || ""}
+        subtitle={selectedReport ? `${selectedReport.type} report · ${selectedReport.id}` : ""}
         footer={
-          <Button variant="secondary" onClick={() => setSelected(null)}>
-            Close
-          </Button>
+          editing ? (
+            <>
+              <Button variant="secondary" onClick={() => { setEditing(false); setError(""); }}>
+                Back
+              </Button>
+              <Button type="submit" form="edit-report-form" variant="primary">
+                Save changes
+              </Button>
+            </>
+          ) : confirmCancel ? (
+            <>
+              <Button variant="secondary" onClick={() => { setConfirmCancel(false); setError(""); }}>
+                Keep report
+              </Button>
+              <Button variant="danger" onClick={handleCancel}>
+                Confirm cancellation
+              </Button>
+            </>
+          ) : canModifySelected ? (
+            <>
+              <Button variant="secondary" onClick={startEditing}>
+                <Pencil size={15} /> Edit report
+              </Button>
+              <Button variant="danger" onClick={() => { setConfirmCancel(true); setError(""); }}>
+                <Ban size={15} /> Cancel report
+              </Button>
+            </>
+          ) : (
+            <Button variant="secondary" onClick={closeDetails}>
+              Close
+            </Button>
+          )
         }
       >
-        {selected && (
+        {selectedReport && editing && draft ? (
+          <form id="edit-report-form" className="stack-md" onSubmit={handleEdit}>
+            <Field
+              label="Item title"
+              required
+              maxLength={100}
+              value={draft.title}
+              onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+            />
+            <div className="form-grid">
+              <Field
+                label="Category"
+                required
+                options={CATEGORIES}
+                value={draft.category}
+                onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+              />
+              <Field
+                label="Date lost"
+                required
+                type="date"
+                max={today}
+                value={draft.date}
+                onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+              />
+            </div>
+            <Field
+              label="Campus location"
+              required
+              options={LOCATIONS}
+              value={draft.location}
+              onChange={(e) => setDraft({ ...draft, location: e.target.value })}
+            />
+            <Field
+              label="Public description"
+              as="textarea"
+              required
+              maxLength={1000}
+              value={draft.description}
+              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            />
+            {error && <span className="text-xs" role="alert" style={{ color: "var(--status-danger-fg)", fontWeight: 600 }}>{error}</span>}
+          </form>
+        ) : selectedReport && confirmCancel ? (
+          <div className="stack-md">
+            <div className="callout warn">
+              <Ban size={18} />
+              <div className="text-sm">
+                Cancel <strong>{selectedReport.title}</strong>? This report will be marked as cancelled and can no longer be edited.
+              </div>
+            </div>
+            {error && <span className="text-xs" role="alert" style={{ color: "var(--status-danger-fg)", fontWeight: 600 }}>{error}</span>}
+          </div>
+        ) : selectedReport ? (
           <>
-            <Badge status={selected.status} />
+            <Badge status={selectedReport.status} />
             <KeyValueList
               rows={[
-                ["Reference ID", <span className="mono">{selected.id}</span>],
-                ["Report type", selected.type],
-                ["Category", selected.category],
-                ["Location", selected.location],
-                ["Date filed", formatDisplayDate(selected.date)],
-                ["Public description", selected.description],
-                ["Private notes", selected.privateNotes || "None provided"],
+                ["Reference ID", <span className="mono">{selectedReport.id}</span>],
+                ["Report type", selectedReport.type],
+                ["Category", selectedReport.category],
+                ["Location", selectedReport.location],
+                ["Date filed", formatDisplayDate(selectedReport.date)],
+                ["Public description", selectedReport.description],
+                ["Private notes", selectedReport.privateNotes || "None provided"],
               ]}
             />
+            {selectedReport.type === "Lost" && !canModifySelected && (
+              <div className="callout warn">
+                <Ban size={18} />
+                <div className="text-sm">
+                  This report can no longer be changed because its status is <strong>{selectedReport.status}</strong>.
+                </div>
+              </div>
+            )}
           </>
-        )}
+        ) : null}
       </Drawer>
     </div>
   );

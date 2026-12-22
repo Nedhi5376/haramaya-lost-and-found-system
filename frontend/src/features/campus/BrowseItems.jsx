@@ -15,26 +15,41 @@ export default function BrowseItems({ items, onOpenItem }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [sortBy, setSortBy] = useState("newest");
   const [view, setView] = useState("grid");
+  const [page, setPage] = useState(1);
+  const pageSize = 12;
+  const hasValidDateRange = !fromDate || !toDate || fromDate <= toDate;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items
-      .filter((i) => i.status === "Available" || i.status === "Possible match")
-      .filter((i) => !q || `${i.id} ${i.title} ${i.description} ${i.location}`.toLowerCase().includes(q))
+      .filter((i) => i.status === "Available")
+      .filter((i) => hasValidDateRange)
+      .filter((i) => !q || `${i.id} ${i.title} ${i.description} ${i.category} ${i.location}`.toLowerCase().includes(q))
       .filter((i) => !category || i.category === category)
       .filter((i) => !location || i.location === location)
+      .filter((i) => !fromDate || i.date >= fromDate)
+      .filter((i) => !toDate || i.date <= toDate)
       .sort((a, b) =>
         sortBy === "newest" ? b.date.localeCompare(a.date) : sortBy === "oldest" ? a.date.localeCompare(b.date) : a.title.localeCompare(b.title)
       );
-  }, [items, query, category, location, sortBy]);
+  }, [items, query, category, location, fromDate, toDate, sortBy, hasValidDateRange]);
 
-  const hasFilters = Boolean(query || category || location);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const hasFilters = Boolean(query || category || location || fromDate || toDate);
   const clearFilters = () => {
     setQuery("");
     setCategory("");
     setLocation("");
+    setFromDate("");
+    setToDate("");
+    setPage(1);
   };
 
   const tableColumns = [
@@ -81,14 +96,40 @@ export default function BrowseItems({ items, onOpenItem }) {
             icon={Search}
             placeholder="Item name, keyword, or reference (e.g. FF-1088)"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
           />
           <Field
             label="Campus location"
             options={LOCATIONS}
             placeholder="All locations"
             value={location}
-            onChange={(e) => setLocation(e.target.value)}
+            onChange={(e) => {
+              setLocation(e.target.value);
+              setPage(1);
+            }}
+          />
+          <Field
+            label="Found from"
+            type="date"
+            value={fromDate}
+            max={toDate || undefined}
+            onChange={(e) => {
+              setFromDate(e.target.value);
+              setPage(1);
+            }}
+          />
+          <Field
+            label="Found to"
+            type="date"
+            value={toDate}
+            min={fromDate || undefined}
+            onChange={(e) => {
+              setToDate(e.target.value);
+              setPage(1);
+            }}
           />
           <Field
             label="Sort by"
@@ -98,25 +139,44 @@ export default function BrowseItems({ items, onOpenItem }) {
               { value: "title", label: "Name (A–Z)" },
             ]}
             value={sortBy}
-            onChange={(e) => e.target.value && setSortBy(e.target.value)}
+            onChange={(e) => {
+              if (e.target.value) {
+                setSortBy(e.target.value);
+                setPage(1);
+              }
+            }}
           />
           <Button variant="secondary" disabled={!hasFilters} onClick={clearFilters} style={{ height: 40 }}>
             <X size={15} /> Clear
           </Button>
         </div>
+        {!hasValidDateRange && (
+          <div className="text-xs" role="alert" style={{ color: "var(--status-danger-fg)", fontWeight: 600, marginTop: 8 }}>
+            The start date must be on or before the end date.
+          </div>
+        )}
 
         <div className="divider" />
 
         <div className="row-between">
           <div className="chip-row">
-            <button className={`chip ${!category ? "active" : ""}`} onClick={() => setCategory("")}>
+            <button
+              className={`chip ${!category ? "active" : ""}`}
+              onClick={() => {
+                setCategory("");
+                setPage(1);
+              }}
+            >
               <SlidersHorizontal size={12} /> All categories
             </button>
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 className={`chip ${category === cat ? "active" : ""}`}
-                onClick={() => setCategory(category === cat ? "" : cat)}
+                onClick={() => {
+                  setCategory(category === cat ? "" : cat);
+                  setPage(1);
+                }}
               >
                 {cat}
               </button>
@@ -131,7 +191,11 @@ export default function BrowseItems({ items, onOpenItem }) {
           <EmptyState
             icon={Search}
             title="No matching items found"
-            description="Try removing a filter or searching with a broader keyword. You can also file a lost report to get alerted when it turns up."
+            description={
+              hasValidDateRange
+                ? "Try removing a filter or searching with a broader keyword. You can also file a lost report to get alerted when it turns up."
+                : "Choose a start date on or before the end date."
+            }
             action={
               hasFilters ? (
                 <Button variant="secondary" onClick={clearFilters}>
@@ -143,14 +207,32 @@ export default function BrowseItems({ items, onOpenItem }) {
         </Card>
       ) : view === "grid" ? (
         <div className="grid-cards">
-          {filtered.map((item) => (
+          {visibleItems.map((item) => (
             <ItemCard key={item.id} item={item} onOpen={onOpenItem} />
           ))}
         </div>
       ) : (
         <Card pad="none">
-          <Table columns={tableColumns} rows={filtered} onRowClick={onOpenItem} />
+          <Table columns={tableColumns} rows={visibleItems} onRowClick={onOpenItem} />
         </Card>
+      )}
+      {filtered.length > pageSize && (
+        <div className="row-between">
+          <span className="text-sm text-muted">
+            Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filtered.length)} of {filtered.length}
+          </span>
+          <div className="row">
+            <Button variant="secondary" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
+              Previous
+            </Button>
+            <span className="text-sm text-muted" aria-live="polite">
+              Page {currentPage} of {pageCount}
+            </span>
+            <Button variant="secondary" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>
+              Next
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );

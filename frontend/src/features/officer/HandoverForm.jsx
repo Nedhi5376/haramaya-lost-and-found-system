@@ -8,7 +8,7 @@ import EmptyState from "../../components/ui/EmptyState";
 import { Modal } from "../../components/ui/Modal";
 
 export default function HandoverForm({ claims, initialId, onCancel, onConfirm }) {
-  const ready = claims.filter((c) => c.status === "Ready for pickup");
+  const ready = claims.filter((c) => ["Approved", "Ready for pickup"].includes(c.status));
   const [selectedId, setSelectedId] = useState(
     ready.find((c) => c.id === initialId)?.id || ready[0]?.id || ""
   );
@@ -17,9 +17,12 @@ export default function HandoverForm({ claims, initialId, onCancel, onConfirm })
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [time, setTime] = useState(new Date().toTimeString().slice(0, 5));
   const [recipient, setRecipient] = useState(current?.claimantName || "");
+  const [idDocumentType, setIdDocumentType] = useState("Campus ID");
+  const [idDocumentNumber, setIdDocumentNumber] = useState("");
   const [verification, setVerification] = useState("University ID checked");
   const [note, setNote] = useState("Item handed over to approved claimant in good condition.");
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [error, setError] = useState("");
 
   if (!current) {
     return (
@@ -55,9 +58,15 @@ export default function HandoverForm({ claims, initialId, onCancel, onConfirm })
           className="card pad-lg"
           onSubmit={(e) => {
             e.preventDefault();
+            setError("");
             setConfirmOpen(true);
           }}
         >
+          {error && (
+            <div className="callout warn" role="alert">
+              {error}
+            </div>
+          )}
           <div className="row-between">
             <div>
               <span className="mono text-xs text-muted">
@@ -74,9 +83,32 @@ export default function HandoverForm({ claims, initialId, onCancel, onConfirm })
           </div>
 
           <div className="form-grid">
-            <Field label="Recipient full name" required value={recipient} onChange={(e) => setRecipient(e.target.value)} />
+            <Field label="Recipient full name" required readOnly value={recipient} onChange={(e) => setRecipient(e.target.value)} />
             <Field
-              label="Identity verification"
+              label="Identity document type"
+              required
+              options={[
+                "Campus ID",
+                "National ID",
+                "Kebele ID",
+                "Staff ID",
+              ]}
+              value={idDocumentType}
+              onChange={(e) => setIdDocumentType(e.target.value)}
+            />
+          </div>
+
+          <div className="form-grid">
+            <Field
+              label="Identity document number"
+              required
+              maxLength={100}
+              value={idDocumentNumber}
+              onChange={(e) => setIdDocumentNumber(e.target.value)}
+              placeholder="Enter the checked document number"
+            />
+            <Field
+              label="Verification performed"
               required
               options={[
                 "University ID checked",
@@ -90,7 +122,7 @@ export default function HandoverForm({ claims, initialId, onCancel, onConfirm })
           </div>
 
           <Field
-            label="Handover note"
+            label="Notes"
             as="textarea"
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -117,6 +149,8 @@ export default function HandoverForm({ claims, initialId, onCancel, onConfirm })
                 onClick={() => {
                   setSelectedId(c.id);
                   setRecipient(c.claimantName);
+                  setIdDocumentNumber("");
+                  setError("");
                 }}
               >
                 <div className="flex-1" style={{ minWidth: 0 }}>
@@ -152,8 +186,17 @@ export default function HandoverForm({ claims, initialId, onCancel, onConfirm })
             <Button
               variant="primary"
               onClick={() => {
+                const result = onConfirm(current.id, {
+                  date,
+                  time,
+                  recipient,
+                  verification,
+                  idDocumentType,
+                  idDocumentNumber,
+                  notes: note,
+                });
                 setConfirmOpen(false);
-                onConfirm(current.id, { date, time, recipient, verification, note });
+                if (result?.success === false) setError(result.message);
               }}
             >
               Complete return
