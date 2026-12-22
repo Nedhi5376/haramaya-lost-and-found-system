@@ -104,4 +104,10 @@ app.UseAuthorization();
 app.MapControllers();
 
 await SeedData.InitializeAsync(app.Services);
+
+if (app.Environment.IsDevelopment())
+{
+    await DemoDataSeeder.InitializeAsync(app.Services);
+}
+
 app.Run();
