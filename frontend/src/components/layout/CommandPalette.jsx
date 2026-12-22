@@ -43,7 +43,7 @@ export default function CommandPalette({
     const visible =
       roleId === "officer"
         ? items
-        : items.filter((i) => i.status === "Available" || i.status === "Possible match");
+        : items.filter((i) => i.status === "Available");
     return visible
       .filter((i) => !q || `${i.id} ${i.title} ${i.category} ${i.location}`.toLowerCase().includes(q))
       .slice(0, 5);
@@ -145,7 +145,9 @@ export default function CommandPalette({
                   className="cmd-item"
                   onClick={() => {
                     if (roleId === "officer") {
-                      const target = it.status === "Awaiting intake" ? "intake" : it.status === "Possible match" ? "match" : "officer";
+                      const target = ["Awaiting intake", "Pending Verification"].includes(it.status)
+                        ? "intake"
+                        : "officer";
                       onSelectOfficerTask(target, it.id);
                     } else {
                       onOpenItem(it);

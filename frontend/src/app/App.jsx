@@ -61,10 +61,10 @@ function WorkspaceApp() {
     () => ({
       availableItems: store.items.filter((i) => i.status === "Available").length,
       openClaims: userClaims.filter((c) => c.status !== "Returned" && c.status !== "Rejected").length,
-      awaitingIntake: store.items.filter((i) => i.status === "Awaiting intake").length,
+      awaitingIntake: store.items.filter((i) => ["Awaiting intake", "Pending Verification"].includes(i.status)).length,
       possibleMatches: store.matches.filter((m) => m.status === "Possible match").length,
       pendingClaims: store.claims.filter((c) => c.status === "Under review" || c.status === "More evidence needed").length,
-      readyPickup: store.claims.filter((c) => c.status === "Ready for pickup").length,
+      readyPickup: store.claims.filter((c) => ["Approved", "Ready for pickup"].includes(c.status)).length,
       userCount: store.users.length,
     }),
     [store.items, store.claims, store.matches, store.users, userClaims]
@@ -191,10 +191,12 @@ function WorkspaceApp() {
             item={selectedItem}
             onCancel={() => navigate("details")}
             onSubmit={(payload) => {
-              const created = store.submitClaim(payload, activeUser);
-              setLastClaim(created);
+              const result = store.submitClaim(payload, activeUser);
+              if (!result.success) return result;
+              setLastClaim(result.claim);
               navigate("sent");
-              pushToast({ title: `Claim ${created.id} submitted`, description: "Officer notified for review." });
+              pushToast({ title: `Claim ${result.claim.id} submitted`, description: "Officer notified for review." });
+              return result;
             }}
           />
         );
@@ -216,20 +218,41 @@ function WorkspaceApp() {
             onCancel={() => navigate("home")}
             onOpenItem={openItem}
             onSubmit={(payload) => {
-              const created = store.addReport({ ...payload, ownerId: activeUser.id }, activeUser.name);
+              const result = store.addReport({ ...payload, ownerId: activeUser.id }, activeUser.name);
+              if (!result.success) return result;
               navigate("reports");
               pushToast({
-                title: `${payload.type} report ${created.id} filed`,
+                title: `${payload.type} report ${result.report.id} filed`,
                 description:
                   payload.type === "Found"
                     ? "Queued for officer desk intake."
                     : "Smart matcher is monitoring found items.",
               });
+              return result;
             }}
           />
         );
       case "reports":
-        return <MyReports reports={userReports} onNavigate={navigate} />;
+        return (
+          <MyReports
+            reports={userReports}
+            onNavigate={navigate}
+            onEditReport={(reportId, payload) => {
+              const result = store.updateReport(reportId, payload, activeUser.id, activeUser.name);
+              if (result.success) {
+                pushToast({ title: "Report updated", description: "Your lost-item report has been saved." });
+              }
+              return result;
+            }}
+            onCancelReport={(reportId) => {
+              const result = store.cancelReport(reportId, activeUser.id, activeUser.name);
+              if (result.success) {
+                pushToast({ title: "Report cancelled", description: "Your lost-item report is now cancelled." });
+              }
+              return result;
+            }}
+          />
+        );
       case "claims":
         return <MyClaims userId={activeUser.id} claims={store.claims} onNavigate={navigate} />;
 
@@ -251,9 +274,21 @@ function WorkspaceApp() {
             initialId={taskId}
             onCancel={() => navigate("officer")}
             onSubmit={(itemId, details) => {
-              store.recordIntake(itemId, details, activeUser.name);
+              const result = store.recordIntake(itemId, details, activeUser.name);
+              if (!result.success) return result;
               navigate("officer");
-              pushToast({ title: `Custody recorded for ${itemId}`, description: `Stored at ${details.storage}.` });
+              pushToast({
+                title: `Found item ${itemId} verified`,
+                description: `Stored at ${details.storageBinCode} and published to the catalog.`,
+              });
+              return result;
+            }}
+            onReject={(itemId, rejectionNote) => {
+              const result = store.rejectFoundItem(itemId, rejectionNote, activeUser.name);
+              if (!result.success) return result;
+              navigate("officer");
+              pushToast({ title: `Found item ${itemId} rejected`, description: rejectionNote, tone: "info" });
+              return result;
             }}
           />
         );
@@ -264,11 +299,13 @@ function WorkspaceApp() {
             reports={store.reports}
             items={store.items}
             onResolve={(matchId, decision, note) => {
-              store.resolveMatch(matchId, decision, note, activeUser.name);
+              const result = store.resolveMatch(matchId, decision, note, activeUser.name);
+              if (!result.success) return result;
               pushToast({
                 title: decision === "Linked" ? "Records linked" : "Suggestion dismissed",
                 description: "Reporter notified and audit event recorded.",
               });
+              return result;
             }}
           />
         );
@@ -300,10 +337,15 @@ function WorkspaceApp() {
             initialId={taskId}
             onCancel={() => navigate("officer")}
             onConfirm={(claimId, details) => {
-              const receipt = store.recordHandover(claimId, details, activeUser.name);
-              setLastReceipt(receipt);
+              const result = store.recordHandover(claimId, details, activeUser.name);
+              if (!result.success) return result;
+              setLastReceipt(result.receipt);
               navigate("returned");
-              pushToast({ title: `Return recorded · ${receipt.id}`, description: "Official handover receipt ready." });
+              pushToast({
+                title: `Return recorded · ${result.receipt.id}`,
+                description: "Official handover receipt ready.",
+              });
+              return result;
             }}
           />
         );

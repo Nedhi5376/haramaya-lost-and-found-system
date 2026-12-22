@@ -84,9 +84,15 @@ export default function ItemDetails({ item, onBack, onClaim }) {
               </div>
             </div>
             <div className="stack-sm" style={{ marginTop: 4 }}>
-              <Button variant="primary" size="lg" block onClick={() => onClaim(item)}>
-                Claim this item
-              </Button>
+              {item.status === "Available" ? (
+                <Button variant="primary" size="lg" block onClick={() => onClaim(item)}>
+                  Claim this item
+                </Button>
+              ) : (
+                <div className="callout warn" role="status">
+                  This item is not currently available to claim.
+                </div>
+              )}
               <Button variant="secondary" block onClick={onBack}>
                 <ArrowLeft size={15} /> Back to found items
               </Button>
