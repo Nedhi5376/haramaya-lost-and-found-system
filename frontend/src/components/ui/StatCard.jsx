@@ -2,7 +2,7 @@ export default function StatCard({ label, value, hint, icon: Icon, tone = "emera
   const iconClass = tone === "emerald" ? "" : tone;
   return (
     <div
-      className={`stat-card ${onClick ? "clickable" : ""}`}
+      className={`stat-card ${tone !== "emerald" ? `tone-${tone}` : "tone-emerald"} ${onClick ? "clickable" : ""}`}
       onClick={onClick}
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
