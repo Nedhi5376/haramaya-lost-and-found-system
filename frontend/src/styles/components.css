@@ -1254,3 +1254,489 @@
   border-radius: 999px;
   background: var(--hu-emerald-700);
 }
+
+.admin-stats {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.admin-insights-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 16px;
+}
+
+.admin-status-stack {
+  display: flex;
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--bg-subtle);
+}
+
+.admin-status-segment {
+  min-width: 2px;
+  height: 100%;
+  transition: width 320ms var(--ease);
+}
+
+.admin-status-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.admin-status-key {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.admin-status-key strong {
+  color: var(--text-primary);
+}
+
+.admin-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.admin-location-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.admin-location-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+
+.admin-location-legend .lost,
+.admin-location-bars .lost {
+  background: var(--hu-gold-500);
+}
+
+.admin-location-legend .found,
+.admin-location-bars .found {
+  background: var(--hu-emerald-500);
+}
+
+.admin-location-legend .returned,
+.admin-location-bars .returned {
+  background: var(--hu-forest-900);
+}
+
+.admin-location-list {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-location-bars {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.admin-location-bars span {
+  display: block;
+  min-width: 0;
+  height: 5px;
+  border-radius: var(--radius-full);
+  transition: width 320ms var(--ease);
+}
+
+.admin-aging-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.2fr);
+  gap: 24px;
+}
+
+.admin-age-buckets {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.admin-age-bucket {
+  display: grid;
+  gap: 7px;
+}
+
+.progress-fill.age-week {
+  background: var(--status-success-dot);
+}
+
+.progress-fill.age-month {
+  background: var(--hu-gold-500);
+}
+
+.progress-fill.age-older {
+  background: var(--status-danger-dot);
+}
+
+.admin-aging-list {
+  display: grid;
+}
+
+.admin-aging-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.admin-aging-item:first-child {
+  padding-top: 0;
+}
+
+.admin-aging-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.admin-aging-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.admin-aging-copy strong,
+.admin-aging-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1080px) {
+  .admin-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .admin-insights-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-stats,
+  .admin-status-legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-aging-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-aging-item {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 380px) {
+  .admin-stats,
+  .admin-status-legend {
+    grid-template-columns: 1fr;
+  }
+}
+
+@keyframes adminSectionEnter {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes adminBarsReveal {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes adminLinesReveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.admin-dashboard > .page-header,
+.admin-dashboard > .admin-stats,
+.admin-dashboard > .grid-asymmetric,
+.admin-dashboard > .admin-insights-grid,
+.admin-dashboard > .card {
+  animation: adminSectionEnter 520ms var(--ease) both;
+}
+
+.admin-dashboard > .admin-stats {
+  animation-delay: 60ms;
+}
+
+.admin-dashboard > .grid-asymmetric {
+  animation-delay: 120ms;
+}
+
+.admin-dashboard > .admin-insights-grid {
+  animation-delay: 180ms;
+}
+
+.admin-dashboard > .card {
+  animation-delay: 240ms;
+}
+
+.admin-dashboard .card {
+  transition:
+    transform var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease),
+    border-color var(--dur-fast);
+}
+
+.admin-dashboard .card:hover {
+  transform: translateY(-2px);
+  border-color: var(--hu-mint-200);
+  box-shadow: var(--shadow-md);
+}
+
+.admin-dashboard .admin-chart-card:focus-visible {
+  outline: none;
+  border-color: var(--hu-emerald-500);
+  box-shadow: 0 0 0 3px rgba(23, 101, 79, 0.18), var(--shadow-md);
+}
+
+.admin-dashboard .admin-stats .stat-card {
+  transition:
+    transform var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease),
+    border-color var(--dur-fast);
+}
+
+.admin-dashboard .admin-stats .stat-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--hu-mint-200);
+  box-shadow: var(--shadow-md);
+}
+
+.admin-dashboard .admin-stats .stat-card {
+  border-top: 3px solid transparent;
+}
+
+.admin-dashboard .admin-stats .stat-card.tone-emerald,
+.admin-dashboard .admin-stats .stat-card.tone-emerald:hover {
+  border-top-color: var(--hu-emerald-700);
+}
+
+.admin-dashboard .admin-stats .stat-card.tone-emerald .stat-value {
+  color: var(--hu-emerald-700);
+}
+
+.admin-dashboard .admin-stats .stat-card.tone-info,
+.admin-dashboard .admin-stats .stat-card.tone-info:hover {
+  border-top-color: var(--status-info-fg);
+}
+
+.admin-dashboard .admin-stats .stat-card.tone-info .stat-value {
+  color: var(--status-info-fg);
+}
+
+.admin-dashboard .admin-stats .stat-card.tone-success,
+.admin-dashboard .admin-stats .stat-card.tone-success:hover {
+  border-top-color: var(--status-success-fg);
+}
+
+.admin-dashboard .admin-stats .stat-card.tone-success .stat-value {
+  color: var(--status-success-fg);
+}
+
+.admin-dashboard .admin-stats .stat-card.tone-gold,
+.admin-dashboard .admin-stats .stat-card.tone-gold:hover {
+  border-top-color: var(--hu-gold-600);
+}
+
+.admin-dashboard .admin-stats .stat-card.tone-gold .stat-value {
+  color: var(--hu-gold-600);
+}
+
+.admin-dashboard .admin-stats .stat-icon {
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.admin-dashboard .admin-stats .stat-card:hover .stat-icon {
+  transform: rotate(-4deg) scale(1.06);
+}
+
+.admin-dashboard .chart-bar {
+  animation: adminBarsReveal 700ms var(--ease) both;
+}
+
+.admin-dashboard .chart-col:nth-child(2) .chart-bar {
+  animation-delay: 70ms;
+}
+
+.admin-dashboard .chart-col:nth-child(3) .chart-bar {
+  animation-delay: 140ms;
+}
+
+.admin-dashboard .chart-col:nth-child(4) .chart-bar {
+  animation-delay: 210ms;
+}
+
+.admin-dashboard .chart-col:nth-child(5) .chart-bar {
+  animation-delay: 280ms;
+}
+
+.admin-dashboard .chart-col:nth-child(6) .chart-bar {
+  animation-delay: 350ms;
+}
+
+.admin-dashboard .chart-bar:hover {
+  filter: brightness(1.12) drop-shadow(0 3px 4px rgba(10, 32, 27, 0.18));
+}
+
+.admin-dashboard .progress-track:hover .progress-fill,
+.admin-dashboard .admin-status-segment:hover,
+.admin-dashboard .admin-location-bars span:hover {
+  filter: brightness(1.12);
+}
+
+.admin-dashboard .chart-bar:focus-visible,
+.admin-dashboard .admin-status-segment:focus-visible,
+.admin-dashboard .admin-location-bars span:focus-visible {
+  outline: 2px solid var(--hu-gold-500);
+  outline-offset: 3px;
+  filter: brightness(1.12);
+}
+
+.admin-dashboard .progress-fill {
+  animation: adminLinesReveal 700ms var(--ease) both;
+}
+
+.admin-dashboard .admin-status-segment {
+  animation: adminLinesReveal 650ms var(--ease) both;
+}
+
+.admin-dashboard .admin-status-stack:focus-within {
+  outline: 2px solid var(--hu-gold-500);
+  outline-offset: 3px;
+}
+
+.admin-dashboard .admin-status-segment:focus-visible {
+  outline: none;
+  filter: brightness(1.12);
+}
+
+.admin-dashboard .admin-status-segment:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.admin-dashboard .admin-status-segment:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.admin-dashboard .admin-status-segment:nth-child(4) {
+  animation-delay: 210ms;
+}
+
+.admin-dashboard .admin-status-segment:nth-child(5) {
+  animation-delay: 280ms;
+}
+
+.admin-dashboard .admin-location-row {
+  padding: 6px 8px;
+  margin: -6px -8px;
+  border-radius: var(--radius-sm);
+  transition: background var(--dur-fast), transform var(--dur-fast) var(--ease);
+}
+
+.admin-dashboard .admin-location-row:hover {
+  background: var(--hu-mint-50);
+  transform: translateX(3px);
+}
+
+.admin-dashboard .admin-location-bars span {
+  animation: adminLinesReveal 700ms var(--ease) both;
+}
+
+.admin-dashboard .admin-aging-item {
+  border-radius: var(--radius-xs);
+  transition: background var(--dur-fast), padding var(--dur-fast), transform var(--dur-fast) var(--ease);
+}
+
+.admin-dashboard .admin-aging-item:hover {
+  background: var(--hu-mint-50);
+  transform: translateX(2px);
+}
+
+.admin-dashboard .admin-age-bucket {
+  padding: 6px;
+  margin: -6px;
+  border-radius: var(--radius-xs);
+  transition: background var(--dur-fast), box-shadow var(--dur-fast);
+}
+
+.admin-dashboard .admin-age-bucket:hover {
+  background: var(--hu-mint-50);
+}
+
+.admin-dashboard .admin-age-bucket:focus-visible {
+  outline: none;
+  background: var(--hu-mint-50);
+  box-shadow: 0 0 0 2px var(--hu-emerald-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-dashboard > .page-header,
+  .admin-dashboard > .admin-stats,
+  .admin-dashboard > .grid-asymmetric,
+  .admin-dashboard > .admin-insights-grid,
+  .admin-dashboard > .card,
+  .admin-dashboard .chart-bar,
+  .admin-dashboard .progress-fill,
+  .admin-dashboard .admin-status-segment,
+  .admin-dashboard .admin-location-bars span {
+    animation: none;
+  }
+
+  .admin-dashboard .card,
+  .admin-dashboard .admin-stats .stat-card,
+  .admin-dashboard .admin-stats .stat-icon,
+  .admin-dashboard .admin-location-row,
+  .admin-dashboard .admin-aging-item,
+  .admin-dashboard .admin-age-bucket,
+  .admin-dashboard .chart-bar,
+  .admin-dashboard .progress-fill,
+  .admin-dashboard .admin-status-segment,
+  .admin-dashboard .admin-location-bars span {
+    transition: none;
+  }
+
+  .admin-dashboard .card:hover,
+  .admin-dashboard .admin-stats .stat-card:hover,
+  .admin-dashboard .admin-location-row:hover,
+  .admin-dashboard .admin-aging-item:hover,
+  .admin-dashboard .admin-stats .stat-card:hover .stat-icon {
+    transform: none;
+  }
+}

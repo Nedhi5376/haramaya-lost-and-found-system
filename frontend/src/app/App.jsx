@@ -356,9 +356,9 @@ function WorkspaceApp() {
       case "admin":
         return (
           <AdminOverview
-            users={store.users}
             audit={store.audit}
             items={store.items}
+            reports={store.reports}
             monthlyStats={store.monthlyStats}
             onNavigate={navigate}
           />
