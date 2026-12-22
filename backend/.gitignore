@@ -11,3 +11,8 @@ src/LostAndFound.Api/Uploads/lost-photos/*
 
 # Local secret overrides
 src/LostAndFound.Api/appsettings.Local.json
+
+# Local SQLite database files
+*.db
+*.db-shm
+*.db-wal

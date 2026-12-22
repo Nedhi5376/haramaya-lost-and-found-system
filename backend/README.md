@@ -3,7 +3,7 @@
 # ⚙️ Backend — ASP.NET Core Web API (`LostAndFound.Api`)
 
 ![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Web%20API-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
-![SQL Server](https://img.shields.io/badge/Microsoft%20SQL%20Server-3NF%20%7C%209%20Tables-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-3NF%20%7C%209%20Tables-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![JWT Auth](https://img.shields.io/badge/Auth-JWT%20%2B%20RBAC-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
 ![xUnit](https://img.shields.io/badge/Testing-xUnit-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
 ![Status](https://img.shields.io/badge/Status-Foundation%20Ready-2EA44F?style=for-the-badge)
@@ -18,7 +18,7 @@
 
 ## 📌 Overview
 
-This folder contains the **code-free foundation structure** (folders, layers, and placeholder files) for the ASP.NET Core Web API backed by **Microsoft SQL Server**.
+This folder contains the **foundation structure** (folders, layers, and placeholder files) for the ASP.NET Core Web API backed by **SQLite** (temporary local database for development).
 
 - **Layered Architecture:** `Middleware` → `Controllers` → `Services` (`Interfaces` + Implementations) → `Data` / `Models`
 - **9 Normalized Tables (3NF):** 16 foreign keys with `ON DELETE NO ACTION`, `CHECK` constraints, and filtered unique indexes
@@ -60,25 +60,24 @@ This folder contains the **code-free foundation structure** (folders, layers, an
 | Member | Role | Assigned Ownership | Primary Files |
 | :--- | :--- | :--- | :--- |
 | **Yihune Belay** | Backend Core | Foundation scaffold, `Program.cs`, `AppDbContext`, `SeedData`, `Middleware`, `Helpers`, Auth (`US-01`, `US-02`), Claim Review (`US-10`), Handover (`US-11`), Dashboard (`US-12`), Reports (`US-14`), BE PR reviews | `Auth*`, `Officer*`, `MyActivity*`, `Report*`, `Data/`, `Helpers/`, `Middleware/` |
-| **Burka Mahammed** | Backend Developer | SQL Server migration & seed verification, Lost/Found Reports (`US-03`–`US-05`), Search (`US-06`), Verification (`US-07`), Matching (`US-08`), Submit Claim (`US-09`), Admin Users & Ref Data (`US-13`) | `LostReport*`, `FoundItem*`, `Officer*`, `Claim*`, `Admin*`, `Data/Migrations/` |
+| **Burka Mahammed** | Backend Developer | SQLite migration & seed verification, Lost/Found Reports (`US-03`–`US-05`), Search (`US-06`), Verification (`US-07`), Matching (`US-08`), Submit Claim (`US-09`), Admin Users & Ref Data (`US-13`) | `LostReport*`, `FoundItem*`, `Officer*`, `Claim*`, `Admin*`, `Data/Migrations/` |
 
 ---
 
-## 🚀 What to Do Next
+## 🚀 Backend Setup & Current Status
 
-1. **Initialize the .NET solution & projects** in `backend/`:
-   - Generate `LostAndFound.sln`, `src/LostAndFound.Api/LostAndFound.Api.csproj`, and `tests/LostAndFound.Tests/LostAndFound.Tests.csproj`.
-   - Install NuGet packages: `Microsoft.EntityFrameworkCore.SqlServer`, `Microsoft.EntityFrameworkCore.Design`, `Microsoft.AspNetCore.Authentication.JwtBearer`, and `Swashbuckle.AspNetCore`.
-2. **Implement Core Foundation (Yihune):**
-   - `AppConstants`, `ApiResponse`, `PagedResult`, `ReferenceCodeHelper`, `JwtTokenHelper`, `GlobalExceptionMiddleware`.
-   - All 9 entities in `Models/`, `AppDbContext` (16 `NO ACTION` FKs, `CHECK` constraints, filtered unique indexes), `SeedData` (3 roles + 1 default Admin), and `Program.cs`.
-3. **Configure local secrets & apply the initial migration:**
-   - Store `ConnectionStrings:DefaultConnection`, `Jwt:Key`, and admin seed values in `dotnet user-secrets` or environment variables (never in Git).
-   - Run `dotnet ef migrations add InitialCreate --output-dir Data/Migrations` and `dotnet ef database update`.
-4. **Build features on short-lived branches:**
-   - Branch from `backend` as `be/us-xx-<short-name>`.
-   - Add DTOs → Service Interface → Service Logic → Thin Controller Action → xUnit Tests.
-   - Verify `dotnet build && dotnet test` and contract compliance, then open a PR into **`backend`**.
+- **Branch:** `backend`
+- **Database (temporary):** SQLite — `Data Source=lostandfound.db` via `appsettings.json`
+- **Apply migration:** `dotnet ef database update` (run from `backend/src/LostAndFound.Api/`)
+- **Run API:** `dotnet run` → Swagger at `http://localhost:5000/swagger` (or the URL printed by `dotnet run`)
+- **Local secrets:** set `Jwt:Key` (and optionally `ConnectionStrings:DefaultConnection`) with `dotnet user-secrets`; never commit them.
+- **Seeded data:** 3 roles + default Admin `admin@haramaya.edu.et` with seed password `ChangeMe@123` (**change before final demo**).
+- **Live endpoints:** `POST /api/auth/register`, `POST /api/auth/login` (`US-01`, `US-02`).
+
+**What to do next:**
+1. Create short-lived feature branches from `backend` as `be/us-xx-<short-name>`.
+2. Follow the `DTO → Service Interface → Service Logic → Thin Controller → ApiResponse<T>` pattern.
+3. Verify `dotnet build && dotnet test` and contract compliance, then open a PR into **`backend`**.
 
 ---
 
@@ -150,8 +149,8 @@ backend/
 │       ├── Uploads/
 │       │   └── lost-photos/              # Stored lost report photos (ignored in .gitignore)
 │       │
-│       ├── Program.cs                    # DI, SQL Server, JWT Auth, CORS, Swagger, Static Files
-│       ├── appsettings.json              # SQL Server connection string & JWT config
+│       ├── Program.cs                    # DI, SQLite, JWT Auth, CORS, Swagger, Static Files
+│       ├── appsettings.json              # SQLite connection string & JWT config
 │       └── appsettings.Development.json  # Local machine override
 │
 └── tests/
