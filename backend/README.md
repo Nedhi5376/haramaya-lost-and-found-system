@@ -67,11 +67,11 @@ This folder contains the **foundation structure** (folders, layers, and placehol
 ## 🚀 Backend Setup & Current Status
 
 - **Branch:** `backend`
-- **Database (temporary):** SQLite — `Data Source=lostandfound.db` via `appsettings.json`
+- **Database (temporary):** SQLite — `Data Source=haramaya_lost_found.db` via `appsettings.json`
 - **Apply migration:** `dotnet ef database update` (run from `backend/src/LostAndFound.Api/`)
-- **Run API:** `dotnet run` → Swagger at `http://localhost:5000/swagger` (or the URL printed by `dotnet run`)
-- **Local secrets:** set `Jwt:Key` (and optionally `ConnectionStrings:DefaultConnection`) with `dotnet user-secrets`; never commit them.
-- **Seeded data:** 3 roles + default Admin `admin@haramaya.edu.et` with seed password `ChangeMe@123` (**change before final demo**).
+- **Run API:** `ASPNETCORE_ENVIRONMENT=Development dotnet run` → Swagger at `http://localhost:5000/swagger` (or the URL printed by `dotnet run`)
+- **Local secrets:** set `Jwt:Key` (and optionally `ConnectionStrings:DefaultConnection`) with `dotnet user-secrets`; `appsettings.Development.json`, `*.db`, and uploaded photos are git-ignored.
+- **Seeded data:** 3 roles + default Admin `admin@haramaya.edu.et` with seed password `ChangeMe@123` (**change before final demo**). In Development, `DemoDataSeeder` also adds demo accounts, categories, locations, and sample reports — see [`docs/demo-data.md`](../docs/demo-data.md).
 - **Live endpoints:** `POST /api/auth/register`, `POST /api/auth/login` (`US-01`, `US-02`); `POST /api/lost-reports`, `POST /api/found-items` (`US-03`, `US-04`); `GET /api/my-activity` (`US-12`); `GET /api/admin/users`, `PATCH /api/admin/users/{id}` (`US-13`). Uploaded photos are served from `/uploads/lost-photos/`.
 
 **What to do next:**

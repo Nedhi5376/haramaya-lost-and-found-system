@@ -36,5 +36,13 @@ This document describes the automatic sample data seeded into the local **SQLite
 
 ## 4. How to Run
 1. Pull the latest `backend` branch.
-2. Run `dotnet run` inside `backend/src/LostAndFound.Api/`.
-3. Open `/swagger` and log in with any demo account above.
+2. Run `dotnet run` inside `backend/src/LostAndFound.Api/` with `ASPNETCORE_ENVIRONMENT=Development`.
+3. Open `/swagger`, call `POST /api/auth/login` with any demo account above, then click **Authorize** and enter `Bearer <token>`.
+4. Use `GET /api/my-activity` to confirm per-user data and `GET /api/admin/users` (as Admin) to see all seeded accounts.
+
+## 5. Quick Verification Notes
+- Demo seeding runs only in **Development** and is idempotent: restarting the API does not duplicate categories, locations, users, lost reports, or found items.
+- Demo lost-report reference codes are `LR-DEMO-0001` … `LR-DEMO-0003`; live API-created reports use `LR-YYYY-XXXXXX`.
+- Demo found-item reference codes are `FI-DEMO-0001` … `FI-DEMO-0003`; live API-created items use `FI-YYYY-XXXXXX`.
+- `FI-DEMO-0001` is intentionally unverified (`Pending Verification`), while `FI-DEMO-0002` and `FI-DEMO-0003` are `Available` with storage bins set.
+- `privateDetails` is never returned by `GET /api/my-activity` or any Campus User endpoint.
