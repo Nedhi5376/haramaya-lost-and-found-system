@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { StoreProvider, useStore } from "../context/StoreContext";
 import { ToastProvider, useToast } from "../context/ToastContext";
-import { ROLE_META } from "../data/constants";
+import { DEMO_USER_IDS, ROLE_META } from "../data/constants";
 import { canAccessPage, roleIdFromLabel } from "../utils/rbac";
 import { getRoleMenu } from "./routes";
 import AppShell from "../components/layout/AppShell";
@@ -145,7 +145,7 @@ function WorkspaceApp() {
     setTaskId(null);
     setLastClaim(null);
     setLastReceipt(null);
-    if (!["U-0149", "U-0007", "U-0002", "U-0153", "U-0011", "U-0164"].includes(activeUser.id)) {
+    if (!DEMO_USER_IDS.includes(activeUser.id)) {
       setSessionUserId(null);
       setAuthMode("signin");
     } else {

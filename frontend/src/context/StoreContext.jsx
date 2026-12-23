@@ -1,6 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { INITIAL_STATE } from "../data/mockData";
-import { computeMatchScore, formatNowTimestamp, nextId } from "../utils/format";
+import {
+  computeMatchScore,
+  formatNowTimestamp,
+  getCurrentTimeHHMM,
+  getTodayIsoDate,
+  nextId,
+} from "../utils/format";
 
 const STORAGE_KEY = "hu-lost-found-state-v2";
 
@@ -61,6 +67,31 @@ function loadState() {
   } catch {
     return INITIAL_STATE;
   }
+}
+
+function createAuditEntry(existingAudit, { category, action, actor, outcome = "Recorded", target, details }) {
+  return {
+    id: nextId("EV", existingAudit.map((a) => a.id)),
+    category,
+    action,
+    actor,
+    timestamp: formatNowTimestamp(),
+    outcome,
+    target,
+    details,
+  };
+}
+
+function createNotification(existingNotifications, { role, title, message, targetPage }) {
+  return {
+    id: nextId("NT", existingNotifications.map((n) => n.id), 2),
+    role,
+    title,
+    message,
+    time: "Just now",
+    unread: true,
+    targetPage,
+  };
 }
 
 const StoreContext = createContext(null);
@@ -136,7 +167,7 @@ export function StoreProvider({ children }) {
                 description: created.description,
                 privateNotes: created.privateNotes,
                 receivedAt: "Lost & Found Desk",
-                receivedTime: new Date().toTimeString().slice(0, 5),
+                receivedTime: getCurrentTimeHHMM(),
                 reportedBy: actorName,
                 photo: created.photo,
               },
@@ -146,35 +177,28 @@ export function StoreProvider({ children }) {
 
         const suggestions = isFound ? [] : createMatchSuggestions([created], prev.items, prev.matches);
 
-        const evId = nextId("EV", prev.audit.map((a) => a.id));
         return {
           ...prev,
           items: nextItems,
           reports: [created, ...prev.reports],
           matches: [...suggestions, ...prev.matches],
           audit: [
-            {
-              id: evId,
+            createAuditEntry(prev.audit, {
               category: "Report",
               action: `${payload.type} report filed · ${id}`,
               actor: actorName,
-              timestamp: formatNowTimestamp(),
-              outcome: "Recorded",
               target: id,
               details: `${created.title} reported at ${created.location}.`,
-            },
+            }),
             ...prev.audit,
           ],
           notifications: [
-            {
-              id: nextId("NT", prev.notifications.map((n) => n.id), 2),
+            createNotification(prev.notifications, {
               role: "officer",
               title: isFound ? "New found item awaiting intake" : "New lost report submitted",
               message: `${created.title} (${id}) reported at ${created.location}.`,
-              time: "Just now",
-              unread: true,
               targetPage: isFound ? "intake" : "match",
-            },
+            }),
             ...prev.notifications,
           ],
         };
@@ -314,7 +338,7 @@ export function StoreProvider({ children }) {
         location: item.location,
         claimantId: claimant.id,
         claimantName: claimant.name,
-        submittedDate: new Date().toISOString().slice(0, 10),
+        submittedDate: getTodayIsoDate(),
         status: "Under review",
         evidence,
         lostContext: (payload.lostContext || "").trim(),
@@ -324,38 +348,29 @@ export function StoreProvider({ children }) {
         pickupInstructions: "Lost & Found Desk · Bring university ID",
         receiptId: null,
       };
-      setState((prev) => {
-        const evId = nextId("EV", prev.audit.map((a) => a.id));
-        return {
-          ...prev,
-          claims: [created, ...prev.claims],
-          audit: [
-            {
-              id: evId,
-              category: "Claim",
-              action: `Claim submitted · ${id}`,
-              actor: claimant.name,
-              timestamp: formatNowTimestamp(),
-              outcome: "Recorded",
-              target: id,
-              details: `Ownership claim filed for ${payload.itemTitle} (${payload.itemId}).`,
-            },
-            ...prev.audit,
-          ],
-          notifications: [
-            {
-              id: nextId("NT", prev.notifications.map((n) => n.id), 2),
-              role: "officer",
-              title: `New claim ${id} to review`,
-              message: `${claimant.name} submitted evidence for ${payload.itemTitle}.`,
-              time: "Just now",
-              unread: true,
-              targetPage: "review",
-            },
-            ...prev.notifications,
-          ],
-        };
-      });
+      setState((prev) => ({
+        ...prev,
+        claims: [created, ...prev.claims],
+        audit: [
+          createAuditEntry(prev.audit, {
+            category: "Claim",
+            action: `Claim submitted · ${id}`,
+            actor: claimant.name,
+            target: id,
+            details: `Ownership claim filed for ${payload.itemTitle} (${payload.itemId}).`,
+          }),
+          ...prev.audit,
+        ],
+        notifications: [
+          createNotification(prev.notifications, {
+            role: "officer",
+            title: `New claim ${id} to review`,
+            message: `${claimant.name} submitted evidence for ${payload.itemTitle}.`,
+            targetPage: "review",
+          }),
+          ...prev.notifications,
+        ],
+      }));
       return { success: true, claim: created };
     },
     [state.claims, state.items]
@@ -385,7 +400,6 @@ export function StoreProvider({ children }) {
           privateNotes: details.privateNotes ?? current.privateNotes,
         };
         const suggestions = createMatchSuggestions(prev.reports, [verifiedItem], prev.matches);
-        const evId = nextId("EV", prev.audit.map((a) => a.id));
         return {
           ...prev,
           items: prev.items.map((candidate) => (candidate.id === itemId ? verifiedItem : candidate)),
@@ -394,16 +408,13 @@ export function StoreProvider({ children }) {
           ),
           matches: [...suggestions, ...prev.matches],
           audit: [
-            {
-              id: evId,
+            createAuditEntry(prev.audit, {
               category: "Intake",
               action: `Found item verified · ${itemId}`,
               actor: officerName,
-              timestamp: formatNowTimestamp(),
-              outcome: "Recorded",
               target: itemId,
               details: `Stored at ${verifiedItem.storage} (${verifiedItem.storageBinCode}) and published to campus catalog.`,
-            },
+            }),
             ...prev.audit,
           ],
         };
@@ -425,7 +436,6 @@ export function StoreProvider({ children }) {
       setState((prev) => {
         const current = prev.items.find((candidate) => candidate.id === itemId);
         if (!current || !["Awaiting intake", "Pending Verification"].includes(current.status)) return prev;
-        const evId = nextId("EV", prev.audit.map((a) => a.id));
         return {
           ...prev,
           items: prev.items.map((candidate) =>
@@ -437,16 +447,14 @@ export function StoreProvider({ children }) {
             report.id === itemId ? { ...report, status: "Rejected" } : report
           ),
           audit: [
-            {
-              id: evId,
+            createAuditEntry(prev.audit, {
               category: "Verification",
               action: `Found item rejected · ${itemId}`,
               actor: officerName,
-              timestamp: formatNowTimestamp(),
               outcome: "Rejected",
               target: itemId,
               details: note,
-            },
+            }),
             ...prev.audit,
           ],
         };
@@ -479,7 +487,6 @@ export function StoreProvider({ children }) {
       }
 
       setState((prev) => {
-        const evId = nextId("EV", prev.audit.map((a) => a.id));
         const linkedNote = "Another match was linked for this lost report.";
         return {
           ...prev,
@@ -498,28 +505,22 @@ export function StoreProvider({ children }) {
               : candidate
           ),
           audit: [
-            {
-              id: evId,
+            createAuditEntry(prev.audit, {
               category: "Match",
               action: `Match ${decision.toLowerCase()} · ${matchId}`,
               actor: officerName,
-              timestamp: formatNowTimestamp(),
-              outcome: "Recorded",
               target: matchId,
               details: `${target.lostReportId} ↔ ${target.foundItemId}. ${note || ""}`.trim(),
-            },
+            }),
             ...prev.audit,
           ],
           notifications: [
-            {
-              id: nextId("NT", prev.notifications.map((notification) => notification.id), 2),
+            createNotification(prev.notifications, {
               role: "campus",
               title: decision === "Linked" ? "Officer linked a match to your report" : "Match suggestion closed",
               message: `Report ${target.lostReportId} updated against ${target.foundItemId}.`,
-              time: "Just now",
-              unread: true,
               targetPage: "reports",
-            },
+            }),
             ...prev.notifications,
           ],
         };
@@ -541,7 +542,6 @@ export function StoreProvider({ children }) {
           : "More evidence needed";
       const label =
         decision === "approve" ? "approved" : decision === "reject" ? "rejected" : "evidence requested";
-      const evId = nextId("EV", prev.audit.map((a) => a.id));
 
       return {
         ...prev,
@@ -560,28 +560,22 @@ export function StoreProvider({ children }) {
             ? prev.items.map((it) => (it.id === target.itemId ? { ...it, status: "Ready for pickup" } : it))
             : prev.items,
         audit: [
-          {
-            id: evId,
+          createAuditEntry(prev.audit, {
             category: "Claim",
             action: `Claim ${label} · ${claimId}`,
             actor: officerName,
-            timestamp: formatNowTimestamp(),
-            outcome: "Recorded",
             target: claimId,
             details: note || `Decision updated for ${target.itemTitle}.`,
-          },
+          }),
           ...prev.audit,
         ],
         notifications: [
-          {
-            id: nextId("NT", prev.notifications.map((n) => n.id), 2),
+          createNotification(prev.notifications, {
             role: "campus",
             title: `Claim ${claimId}: ${nextStatus}`,
             message: `${target.itemTitle} — ${note || "Check your claims page for details."}`,
-            time: "Just now",
-            unread: true,
             targetPage: "claims",
-          },
+          }),
           ...prev.notifications,
         ],
       };
@@ -625,45 +619,36 @@ export function StoreProvider({ children }) {
         note: details.notes || details.note || "",
         lostReportStatus: match ? "Resolved" : null,
       };
-      setState((prev) => {
-        const evId = nextId("EV", prev.audit.map((a) => a.id));
-        return {
-          ...prev,
-          receipts: [receipt, ...prev.receipts],
-          claims: prev.claims.map((c) => (c.id === claimId ? { ...c, status: "Returned", receiptId } : c)),
-          items: prev.items.map((it) => (it.id === claim.itemId ? { ...it, status: "Returned" } : it)),
-          reports: match
-            ? prev.reports.map((report) =>
-                report.id === match.lostReportId ? { ...report, status: "Resolved" } : report
-              )
-            : prev.reports,
-          audit: [
-            {
-              id: evId,
-              category: "Handover",
-              action: `Item returned · ${receiptId}`,
-              actor: officerName,
-              timestamp: formatNowTimestamp(),
-              outcome: "Recorded",
-              target: claimId,
-              details: `${claim.itemTitle} handed over to ${claim.claimantName} (${idDocumentType} verified).`,
-            },
-            ...prev.audit,
-          ],
-          notifications: [
-            {
-              id: nextId("NT", prev.notifications.map((n) => n.id), 2),
-              role: "campus",
-              title: `Item returned · ${receiptId}`,
-              message: `Handover completed for ${claim.itemTitle}.`,
-              time: "Just now",
-              unread: true,
-              targetPage: "claims",
-            },
-            ...prev.notifications,
-          ],
-        };
-      });
+      setState((prev) => ({
+        ...prev,
+        receipts: [receipt, ...prev.receipts],
+        claims: prev.claims.map((c) => (c.id === claimId ? { ...c, status: "Returned", receiptId } : c)),
+        items: prev.items.map((it) => (it.id === claim.itemId ? { ...it, status: "Returned" } : it)),
+        reports: match
+          ? prev.reports.map((report) =>
+              report.id === match.lostReportId ? { ...report, status: "Resolved" } : report
+            )
+          : prev.reports,
+        audit: [
+          createAuditEntry(prev.audit, {
+            category: "Handover",
+            action: `Item returned · ${receiptId}`,
+            actor: officerName,
+            target: claimId,
+            details: `${claim.itemTitle} handed over to ${claim.claimantName} (${idDocumentType} verified).`,
+          }),
+          ...prev.audit,
+        ],
+        notifications: [
+          createNotification(prev.notifications, {
+            role: "campus",
+            title: `Item returned · ${receiptId}`,
+            message: `Handover completed for ${claim.itemTitle}.`,
+            targetPage: "claims",
+          }),
+          ...prev.notifications,
+        ],
+      }));
       return { success: true, receipt };
     },
     [state.claims, state.items, state.matches, state.receipts]
@@ -686,26 +671,20 @@ export function StoreProvider({ children }) {
         lastActive: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
         status: "Active",
       };
-      setState((prev) => {
-        const evId = nextId("EV", prev.audit.map((a) => a.id));
-        return {
-          ...prev,
-          users: [created, ...prev.users],
-          audit: [
-            {
-              id: evId,
-              category: "Account",
-              action: `Self-registered · ${id}`,
-              actor: created.name,
-              timestamp: formatNowTimestamp(),
-              outcome: "Recorded",
-              target: id,
-              details: `${created.name} registered as ${created.role}.`,
-            },
-            ...prev.audit,
-          ],
-        };
-      });
+      setState((prev) => ({
+        ...prev,
+        users: [created, ...prev.users],
+        audit: [
+          createAuditEntry(prev.audit, {
+            category: "Account",
+            action: `Self-registered · ${id}`,
+            actor: created.name,
+            target: id,
+            details: `${created.name} registered as ${created.role}.`,
+          }),
+          ...prev.audit,
+        ],
+      }));
       return { user: created, duplicate: false };
     },
     [state.users]
@@ -723,26 +702,20 @@ export function StoreProvider({ children }) {
         lastActive: "Never",
         status: payload.status || "Active",
       };
-      setState((prev) => {
-        const evId = nextId("EV", prev.audit.map((a) => a.id));
-        return {
-          ...prev,
-          users: [created, ...prev.users],
-          audit: [
-            {
-              id: evId,
-              category: "Account",
-              action: `Account created · ${id}`,
-              actor: actorName,
-              timestamp: formatNowTimestamp(),
-              outcome: "Recorded",
-              target: id,
-              details: `Added ${created.name} as ${created.role}.`,
-            },
-            ...prev.audit,
-          ],
-        };
-      });
+      setState((prev) => ({
+        ...prev,
+        users: [created, ...prev.users],
+        audit: [
+          createAuditEntry(prev.audit, {
+            category: "Account",
+            action: `Account created · ${id}`,
+            actor: actorName,
+            target: id,
+            details: `Added ${created.name} as ${created.role}.`,
+          }),
+          ...prev.audit,
+        ],
+      }));
       return created;
     },
     [state.users]
@@ -752,23 +725,19 @@ export function StoreProvider({ children }) {
     setState((prev) => {
       const existing = prev.users.find((u) => u.id === userId);
       if (!existing) return prev;
-      const evId = nextId("EV", prev.audit.map((a) => a.id));
       return {
         ...prev,
         users: prev.users.map((u) => (u.id === userId ? { ...u, ...patch } : u)),
         audit: [
-          {
-            id: evId,
+          createAuditEntry(prev.audit, {
             category: "Account",
             action: `Account updated · ${userId}`,
             actor: actorName,
-            timestamp: formatNowTimestamp(),
-            outcome: "Recorded",
             target: userId,
             details: `Updated ${existing.name}: ${Object.entries(patch)
               .map(([k, v]) => `${k}=${v}`)
               .join(", ")}.`,
-          },
+          }),
           ...prev.audit,
         ],
       };
@@ -783,25 +752,20 @@ export function StoreProvider({ children }) {
   }, []);
 
   const logAccessDenied = useCallback((actorName, roleLabel, targetPage) => {
-    setState((prev) => {
-      const evId = nextId("EV", prev.audit.map((a) => a.id));
-      return {
-        ...prev,
-        audit: [
-          {
-            id: evId,
-            category: "Security",
-            action: `Access denied · ${targetPage}`,
-            actor: actorName,
-            timestamp: formatNowTimestamp(),
-            outcome: "Blocked",
-            target: targetPage,
-            details: `Role "${roleLabel}" attempted to access restricted route "${targetPage}".`,
-          },
-          ...prev.audit,
-        ],
-      };
-    });
+    setState((prev) => ({
+      ...prev,
+      audit: [
+        createAuditEntry(prev.audit, {
+          category: "Security",
+          action: `Access denied · ${targetPage}`,
+          actor: actorName,
+          outcome: "Blocked",
+          target: targetPage,
+          details: `Role "${roleLabel}" attempted to access restricted route "${targetPage}".`,
+        }),
+        ...prev.audit,
+      ],
+    }));
   }, []);
 
   const value = useMemo(

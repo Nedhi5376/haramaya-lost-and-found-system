@@ -76,15 +76,36 @@ export const PAGE_PERMISSIONS = {
   audit: PERMISSIONS.VIEW_AUDIT_LOG,
 };
 
+/**
+ * Resolves a display role label (e.g. "Lost & Found Officer") to its internal role ID.
+ * Falls back to `ROLES.CAMPUS` when the label is unrecognized.
+ *
+ * @param {string} roleLabel - Human-readable role label.
+ * @returns {string} Internal role key (`"campus"`, `"officer"`, or `"admin"`).
+ */
 export function roleIdFromLabel(roleLabel) {
   return ROLE_LABEL_TO_ID[roleLabel] || ROLES.CAMPUS;
 }
 
+/**
+ * Checks whether a role ID holds a specific permission token.
+ *
+ * @param {string} roleId - Internal role key.
+ * @param {string} permission - Permission constant from `PERMISSIONS`.
+ * @returns {boolean} True when authorized.
+ */
 export function hasPermission(roleId, permission) {
   if (!roleId || !permission) return false;
   return (ROLE_PERMISSIONS[roleId] || []).includes(permission);
 }
 
+/**
+ * Checks whether a role ID is allowed to navigate to a page identifier.
+ *
+ * @param {string} roleId - Internal role key.
+ * @param {string} pageId - Route/page identifier from `PAGE_PERMISSIONS`.
+ * @returns {boolean} True when access is permitted.
+ */
 export function canAccessPage(roleId, pageId) {
   const required = PAGE_PERMISSIONS[pageId];
   if (!required) return false;

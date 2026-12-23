@@ -1,3 +1,11 @@
+/**
+ * Generates the next sequential record ID using the given prefix.
+ *
+ * @param {string} prefix - Record prefix (e.g. "LF", "FF", "CL", "EV").
+ * @param {string[]} [existingIds=[]] - Existing IDs to scan for the highest numeric suffix.
+ * @param {number} [pad=4] - Minimum zero-padded width for the numeric suffix.
+ * @returns {string} Next formatted identifier (e.g. "CL-0102").
+ */
 export function nextId(prefix, existingIds = [], pad = 4) {
   const maxNum = existingIds.reduce((max, id) => {
     const match = String(id).match(/(\d+)$/);
@@ -6,6 +14,12 @@ export function nextId(prefix, existingIds = [], pad = 4) {
   return `${prefix}-${String(maxNum + 1).padStart(pad, "0")}`;
 }
 
+/**
+ * Formats an ISO date string (`YYYY-MM-DD`) into a readable `DD MMM YYYY` label.
+ *
+ * @param {string} dateStr - Raw date string or ISO date.
+ * @returns {string} Display date or `"—"` when empty.
+ */
 export function formatDisplayDate(dateStr) {
   if (!dateStr) return "—";
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
@@ -15,6 +29,29 @@ export function formatDisplayDate(dateStr) {
   return dateStr;
 }
 
+/**
+ * Returns today's date in `YYYY-MM-DD` format for date inputs and records.
+ *
+ * @returns {string} ISO date string.
+ */
+export function getTodayIsoDate() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Returns the current local time in `HH:MM` (24-hour) format.
+ *
+ * @returns {string} Time string.
+ */
+export function getCurrentTimeHHMM() {
+  return new Date().toTimeString().slice(0, 5);
+}
+
+/**
+ * Returns the current date and time formatted for audit log timestamps.
+ *
+ * @returns {string} Timestamp such as `"23 Dec 2026, 16:12"`.
+ */
 export function formatNowTimestamp() {
   const now = new Date();
   const date = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -22,6 +59,12 @@ export function formatNowTimestamp() {
   return `${date}, ${time}`;
 }
 
+/**
+ * Extracts up to two uppercase initials from a user's full name.
+ *
+ * @param {string} [name=""] - Full name string.
+ * @returns {string} One- or two-letter initials.
+ */
 export function getInitials(name = "") {
   return name
     .split(" ")
@@ -31,6 +74,14 @@ export function getInitials(name = "") {
     .join("");
 }
 
+/**
+ * Computes a weighted similarity score (0–99) between a lost report and a found item.
+ * Weights: category (+35), location (+25), keyword overlap (up to +30), date proximity (+5/+10).
+ *
+ * @param {object} lost - Lost report or draft form payload.
+ * @param {object} found - Found inventory item.
+ * @returns {{ score: number, reasons: string[] }} Similarity percentage and human-readable reasons.
+ */
 export function computeMatchScore(lost, found) {
   if (!lost || !found) return { score: 0, reasons: [] };
   let score = 0;
@@ -80,6 +131,13 @@ export function computeMatchScore(lost, found) {
   return { score: Math.min(99, score), reasons };
 }
 
+/**
+ * Escapes tabular data into RFC 4180 CSV and triggers a browser file download.
+ *
+ * @param {string} filename - Output filename ending in `.csv`.
+ * @param {string[]} headers - Column header labels.
+ * @param {Array<Array<unknown>>} rows - Row value arrays aligned with `headers`.
+ */
 export function exportToCsv(filename, headers, rows) {
   const esc = (val) => {
     const s = String(val ?? "");

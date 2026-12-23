@@ -6,6 +6,7 @@ import Button from "../../components/ui/Button";
 import Badge from "../../components/ui/Badge";
 import EmptyState from "../../components/ui/EmptyState";
 import { Modal } from "../../components/ui/Modal";
+import { getCurrentTimeHHMM, getTodayIsoDate } from "../../utils/format";
 
 export default function HandoverForm({ claims, initialId, onCancel, onConfirm }) {
   const ready = claims.filter((c) => ["Approved", "Ready for pickup"].includes(c.status));
@@ -14,8 +15,8 @@ export default function HandoverForm({ claims, initialId, onCancel, onConfirm })
   );
   const current = ready.find((c) => c.id === selectedId) || ready[0];
 
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
-  const [time, setTime] = useState(new Date().toTimeString().slice(0, 5));
+  const [date, setDate] = useState(getTodayIsoDate());
+  const [time, setTime] = useState(getCurrentTimeHHMM());
   const [recipient, setRecipient] = useState(current?.claimantName || "");
   const [idDocumentType, setIdDocumentType] = useState("Campus ID");
   const [idDocumentNumber, setIdDocumentNumber] = useState("");

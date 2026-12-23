@@ -6,11 +6,11 @@ import Button from "../../components/ui/Button";
 import ItemVisual from "../../components/items/ItemVisual";
 import { CATEGORIES, LOCATIONS } from "../../data/constants";
 import { ALLOWED_PHOTO_TYPES, MAX_PHOTO_BYTES } from "../../api/contract";
-import { computeMatchScore } from "../../utils/format";
+import { computeMatchScore, getTodayIsoDate } from "../../utils/format";
 
 export default function ReportForm({ kind = "lost", items, onCancel, onSubmit, onOpenItem }) {
   const isLost = kind === "lost";
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getTodayIsoDate();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("");
   const [date, setDate] = useState(today);
