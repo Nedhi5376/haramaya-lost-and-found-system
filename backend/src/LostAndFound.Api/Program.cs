@@ -24,6 +24,10 @@ builder.Services.AddScoped<IMyActivityService, MyActivityService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IFoundItemService, FoundItemService>();
 builder.Services.AddScoped<IOfficerService, OfficerService>();
+builder.Services.AddScoped<ILostReportService, LostReportService>();
+builder.Services.AddScoped<IClaimService, ClaimService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

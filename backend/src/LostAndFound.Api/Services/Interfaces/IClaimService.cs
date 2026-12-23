@@ -1,1 +1,8 @@
-// Interface for US-09 (Burka)
+using LostAndFound.Api.DTOs.Claims;
+
+namespace LostAndFound.Api.Services.Interfaces;
+
+public interface IClaimService
+{
+    Task<ClaimSubmittedResponseDto> SubmitClaimAsync(int userId, CreateClaimRequest request);
+}
