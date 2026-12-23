@@ -110,14 +110,18 @@ frontend/
     │       ├── AdminOverview.jsx        # Recovery trend chart, category breakdown & recent audit
     │       ├── AuditLog.jsx             # Filterable event log, JSON modal & CSV export
     │       └── ManageUsers.jsx          # User directory, add modal & slide-over edit drawer
+    ├── hooks/
+    │   └── useEscapeKey.js              # Shared Escape-key dismissal hook for modals & palette
     ├── styles/
     │   ├── tokens.css                   # Brand colors, typography, radii, shadows & motion
     │   ├── base.css                     # Reset, typography helpers, animations & print CSS
     │   ├── layout.css                   # App shell, sidebar, topbar & responsive rules
-    │   ├── components.css               # UI primitive styles (cards, forms, tables, modals)
+    │   ├── primitives.css               # Core UI primitives (cards, grids, forms, tables, stepper)
+    │   ├── overlays.css                 # Overlay styles (modal, drawer, command palette, toasts)
+    │   ├── widgets.css                  # Domain widgets (item cards, visuals, match meter, charts)
     │   └── pages.css                    # Auth split, hero banner, receipt & chart styles
     └── utils/
-        ├── format.js                    # ID generators, dates, match scoring & CSV export
+        ├── format.js                    # ID generators, date/time helpers, match scoring & CSV export
         └── rbac.js                      # Permissions matrix, role helpers & route access checks
 ```
 

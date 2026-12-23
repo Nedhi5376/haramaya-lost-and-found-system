@@ -4,7 +4,7 @@ import BrandLogo from "../../components/brand/BrandLogo";
 import Field from "../../components/ui/Field";
 import Button from "../../components/ui/Button";
 import Badge from "../../components/ui/Badge";
-import { ROLE_META } from "../../data/constants";
+import { QUICK_DEMO_USER_IDS, ROLE_META } from "../../data/constants";
 import { roleIdFromLabel } from "../../utils/rbac";
 
 const ROLE_ICON = {
@@ -16,11 +16,7 @@ const ROLE_ICON = {
 export default function AuthPage({ mode = "signin", users = [], onToggleMode, onSignIn, onSignUp }) {
   const isSignup = mode === "signup";
 
-  const demoAccounts = [
-    users.find((u) => u.id === "U-0149"),
-    users.find((u) => u.id === "U-0007"),
-    users.find((u) => u.id === "U-0002"),
-  ].filter(Boolean);
+  const demoAccounts = QUICK_DEMO_USER_IDS.map((id) => users.find((u) => u.id === id)).filter(Boolean);
 
   const [selectedEmail, setSelectedEmail] = useState(demoAccounts[0]?.email || "yihune.baley@haramaya.edu.et");
   const [error, setError] = useState("");

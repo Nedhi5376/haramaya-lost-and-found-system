@@ -27,6 +27,9 @@ export const STORAGE_SLOTS = [
   "Safe Vault · Drawer 1",
 ];
 
+export const DEMO_USER_IDS = ["U-0149", "U-0007", "U-0002", "U-0153", "U-0011", "U-0164"];
+export const QUICK_DEMO_USER_IDS = ["U-0149", "U-0007", "U-0002"];
+
 export const ROLE_META = {
   campus: {
     id: "campus",
