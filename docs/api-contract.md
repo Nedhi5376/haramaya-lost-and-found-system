@@ -44,7 +44,8 @@
 {
   "success": true,
   "message": "Operation completed successfully.",
-  "data": {}
+  "data": {},
+  "errors": null
 }
 ```
 
@@ -53,6 +54,7 @@
 {
   "success": false,
   "message": "Validation failed.",
+  "data": null,
   "errors": {
     "email": ["Email is already registered."]
   }
@@ -158,13 +160,20 @@
   "data": {
     "lostReportId": 45,
     "referenceCode": "LR-2026-000045",
+    "categoryId": 1,
+    "locationId": 3,
+    "title": "Black HP Laptop Charger",
+    "description": "Black HP 65W charger left near reading table 4.",
+    "dateLost": "2026-12-20",
+    "photoUrl": "/uploads/lost-photos/a1b2c3.png",
     "status": "Open",
-    "photoUrl": "/uploads/lost-photos/a1b2c3.jpg",
     "createdAt": "2026-12-22T10:15:00Z"
-  }
+  },
+  "errors": null
 }
 ```
-* **Validation & Errors:** `400` `"Date lost cannot be in the future."` · `400` invalid file format or size > 2 MB.
+* **Reference Code Format:** `LR-YYYY-XXXXXX` (for example `LR-2026-000045`).
+* **Validation & Errors:** `400` `"Date lost cannot be in the future."` · `400` invalid file format or size > 2 MB · `400` inactive category/location · `404` nonexistent `categoryId` or `locationId` · `400` model-validation errors use the standard `ApiResponse` error envelope.
 
 ---
 
@@ -190,12 +199,20 @@
   "data": {
     "foundItemId": 18,
     "referenceCode": "FI-2026-000018",
+    "categoryId": 1,
+    "locationId": 3,
+    "title": "Black HP Laptop Charger",
+    "publicDescription": "65W HP charger found near reading table 4.",
+    "dateFound": "2026-12-20",
     "status": "Pending Verification",
     "createdAt": "2026-12-22T10:20:00Z"
-  }
+  },
+  "errors": null
 }
 ```
-* **Validation & Errors:** `400` `"Date found cannot be in the future."` · Item stays hidden from `US-06` public search until verified.
+* **Reference Code Format:** `FI-YYYY-XXXXXX` (for example `FI-2026-000018`).
+* **Privacy:** `privateDetails` is stored for officer review but is never included in this response DTO.
+* **Validation & Errors:** `400` `"Date found cannot be in the future."` · `400` inactive category/location · `404` nonexistent `categoryId` or `locationId` · Item stays hidden from `US-06` public search until verified.
 
 ---
 
@@ -417,31 +434,51 @@
 ```json
 {
   "success": true,
-  "message": "Personal activity retrieved.",
+  "message": "Personal activity loaded successfully.",
   "data": {
     "lostReports": [
       {
         "lostReportId": 45,
         "referenceCode": "LR-2026-000045",
         "title": "Black HP Laptop Charger",
+        "categoryName": "Electronics",
+        "locationName": "Main Library",
+        "dateLost": "2026-12-20",
         "status": "Matched",
-        "matchNotice": "A matching found item has been linked to your report."
+        "isMatched": true,
+        "matchNotice": "A potential match has been recorded by the Lost & Found Office.",
+        "createdAt": "2026-12-22T10:15:00Z"
       }
     ],
-    "foundReports": [],
+    "foundReports": [
+      {
+        "foundItemId": 18,
+        "referenceCode": "FI-2026-000018",
+        "title": "Black HP Laptop Charger",
+        "categoryName": "Electronics",
+        "locationName": "Main Library",
+        "dateFound": "2026-12-20",
+        "status": "Pending Verification",
+        "createdAt": "2026-12-22T10:20:00Z"
+      }
+    ],
     "claims": [
       {
         "claimId": 31,
+        "foundItemId": 18,
         "foundItemTitle": "Black HP Laptop Charger",
         "status": "Approved",
+        "submittedAt": "2026-12-22T13:30:00Z",
         "storageBinCode": "BIN-A3",
-        "pickupInstructions": "Visit the Campus Lost & Found Office with a valid Campus ID.",
+        "pickupInstructions": "Visit the Haramaya University Lost & Found Office with your Campus ID to collect this item.",
         "rejectionReason": null
       }
     ]
-  }
+  },
+  "errors": null
 }
 ```
+* **Rules:** Only the authenticated caller's records are returned. `storageBinCode` and `pickupInstructions` are populated only for `Approved` claims; `rejectionReason` is populated only for `Rejected` claims. `privateDetails` is never returned.
 
 ---
 
@@ -450,8 +487,8 @@
 
 | Method & Endpoint | Request Body | Success & Key Errors |
 | :--- | :--- | :--- |
-| `GET /api/admin/users` | *(none)* | `200` List of users (`userId`, `fullName`, `email`, `roleName`, `isActive`) |
-| `PATCH /api/admin/users/{id}` | `{ "roleId": 2, "isActive": true }` | `200` Updated user account |
+| `GET /api/admin/users` | *(none)* | `200` List of users with `userId`, `fullName`, `email`, `phoneNumber`, `roleId`, `roleName`, `isActive`, `createdAt` (never `passwordHash`) · `403` non-admin |
+| `PATCH /api/admin/users/{id}` | `{ "roleId": 2, "isActive": true }` | `200` Updated user account with the same fields as `GET` · `400` invalid `roleId` · `403` non-admin · `404` user not found |
 | `GET /api/admin/categories` | *(none)* | `200` All categories (active & inactive) |
 | `POST /api/admin/categories` | `{ "name": "Electronics" }` | `201` Created · `409` `"Name already exists."` |
 | `PUT /api/admin/categories/{id}` | `{ "name": "Electronics", "isActive": false }` | `200` Updated · `409` `"Name already exists."` |

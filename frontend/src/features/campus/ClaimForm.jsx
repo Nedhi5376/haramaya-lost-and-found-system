@@ -13,6 +13,7 @@ export default function ClaimForm({ item, onCancel, onSubmit }) {
   const [error, setError] = useState("");
 
   if (!item) return null;
+  const isAvailable = item.status === "Available";
 
   const handleFile = (e) => {
     const file = e.target.files?.[0];
@@ -21,12 +22,15 @@ export default function ClaimForm({ item, onCancel, onSubmit }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!isAvailable) {
+      setError("This item is no longer available to claim.");
+      return;
+    }
     if (evidence.trim().length < 15) {
       setError("Proof description must be at least 15 characters (per API contract).");
       return;
     }
-    setError("");
-    onSubmit({
+    const result = onSubmit({
       itemId: item.id,
       itemTitle: item.title,
       location: item.location,
@@ -35,6 +39,11 @@ export default function ClaimForm({ item, onCancel, onSubmit }) {
       contactPhone,
       evidenceFile: fileName || null,
     });
+    if (result?.success === false) {
+      setError(result.message);
+      return;
+    }
+    setError("");
   };
 
   return (
@@ -54,6 +63,11 @@ export default function ClaimForm({ item, onCancel, onSubmit }) {
 
       <div className="grid-asymmetric">
         <form className="card pad-lg" onSubmit={handleSubmit}>
+          {!isAvailable && (
+            <div className="callout warn" role="status">
+              This item is no longer available to claim. Return to the catalog to browse available items.
+            </div>
+          )}
           <Field
             label="What identifies this item as yours? (min. 15 chars)"
             as="textarea"
@@ -77,7 +91,7 @@ export default function ClaimForm({ item, onCancel, onSubmit }) {
             placeholder="+251911223344"
           />
 
-          {error && <span className="text-xs" style={{ color: "var(--status-danger-fg)", fontWeight: 600 }}>{error}</span>}
+          {error && <span className="text-xs" role="alert" style={{ color: "var(--status-danger-fg)", fontWeight: 600 }}>{error}</span>}
 
           <Field
             label="When and where did you lose it?"
@@ -108,8 +122,8 @@ export default function ClaimForm({ item, onCancel, onSubmit }) {
             <Button variant="secondary" onClick={onCancel}>
               <ArrowLeft size={15} /> Cancel
             </Button>
-            <Button type="submit" variant="primary" size="lg">
-              Submit ownership claim
+            <Button type="submit" variant="primary" size="lg" disabled={!isAvailable}>
+              {isAvailable ? "Submit ownership claim" : "Item unavailable"}
             </Button>
           </div>
         </form>

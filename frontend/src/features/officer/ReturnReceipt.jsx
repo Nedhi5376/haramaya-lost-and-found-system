@@ -7,6 +7,9 @@ import { formatDisplayDate } from "../../utils/format";
 
 export default function ReturnReceipt({ receipt, onBack }) {
   if (!receipt) return null;
+  const maskedIdNumber = receipt.idDocumentNumber
+    ? `${"*".repeat(Math.max(0, receipt.idDocumentNumber.length - 4))}${receipt.idDocumentNumber.slice(-4)}`
+    : "—";
 
   return (
     <div className="stack-lg">
@@ -51,6 +54,12 @@ export default function ReturnReceipt({ receipt, onBack }) {
             ["Item returned", <strong>{receipt.itemTitle}</strong>],
             ["Recipient", receipt.recipient],
             ["ID verification", receipt.verification],
+            ...(receipt.idDocumentType
+              ? [
+                  ["ID document type", receipt.idDocumentType],
+                  ["ID document number", maskedIdNumber],
+                ]
+              : []),
             ["Date & time", `${formatDisplayDate(receipt.date)}, ${receipt.time}`],
             ["Recorded by", receipt.recordedBy],
             ["Handover note", receipt.note || "—"],

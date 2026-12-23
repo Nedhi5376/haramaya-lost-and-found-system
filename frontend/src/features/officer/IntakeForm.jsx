@@ -8,8 +8,8 @@ import EmptyState from "../../components/ui/EmptyState";
 import { STORAGE_SLOTS } from "../../data/constants";
 import { formatDisplayDate, getTodayIsoDate } from "../../utils/format";
 
-export default function IntakeForm({ items, initialId, onCancel, onSubmit }) {
-  const awaiting = items.filter((i) => i.status === "Awaiting intake");
+export default function IntakeForm({ items, initialId, onCancel, onSubmit, onReject }) {
+  const awaiting = items.filter((i) => ["Awaiting intake", "Pending Verification"].includes(i.status));
   const [selectedId, setSelectedId] = useState(
     awaiting.find((i) => i.id === initialId)?.id || awaiting[0]?.id || ""
   );
@@ -19,12 +19,29 @@ export default function IntakeForm({ items, initialId, onCancel, onSubmit }) {
   const [time, setTime] = useState("11:44");
   const [receivedAt, setReceivedAt] = useState("Lost & Found Desk");
   const [storage, setStorage] = useState(STORAGE_SLOTS[2]);
+  const [storageBinCode, setStorageBinCode] = useState("");
   const [privateNotes, setPrivateNotes] = useState(current?.privateNotes || "");
+  const [rejectionNote, setRejectionNote] = useState("");
+  const [error, setError] = useState("");
 
   const handleSelect = (id) => {
     setSelectedId(id);
     const next = awaiting.find((i) => i.id === id);
-    if (next) setPrivateNotes(next.privateNotes || "");
+    if (next) {
+      setPrivateNotes(next.privateNotes || "");
+      setStorageBinCode("");
+      setRejectionNote("");
+      setError("");
+    }
+  };
+
+  const handleReject = () => {
+    if (!rejectionNote.trim()) {
+      setError("A rejection note is required.");
+      return;
+    }
+    const result = onReject(current.id, rejectionNote);
+    if (result?.success === false) setError(result.message);
   };
 
   if (awaiting.length === 0) {
@@ -32,8 +49,8 @@ export default function IntakeForm({ items, initialId, onCancel, onSubmit }) {
       <div className="stack-lg">
         <div className="page-header">
           <div className="page-header-copy">
-            <h1>Record found-item intake</h1>
-            <p>Verify physical items turned in at the Lost &amp; Found Desk.</p>
+            <h1>Verify found item</h1>
+            <p>Review a found-item report, record its storage bin, and publish accepted items.</p>
           </div>
         </div>
         <Card>
@@ -56,8 +73,8 @@ export default function IntakeForm({ items, initialId, onCancel, onSubmit }) {
     <div className="stack-lg">
       <div className="page-header">
         <div className="page-header-copy">
-          <h1>Record found-item intake</h1>
-          <p>Confirm physical custody, assign a storage slot, and publish the item to the campus catalog.</p>
+          <h1>Verify found item</h1>
+          <p>Confirm physical custody, record its storage bin, and publish the item to the campus catalog.</p>
         </div>
       </div>
 
@@ -66,9 +83,22 @@ export default function IntakeForm({ items, initialId, onCancel, onSubmit }) {
           className="card pad-lg"
           onSubmit={(e) => {
             e.preventDefault();
-            onSubmit(current.id, { date, time, receivedAt, storage, privateNotes });
+            const result = onSubmit(current.id, {
+              date,
+              time,
+              receivedAt,
+              storage,
+              storageBinCode,
+              privateNotes,
+            });
+            if (result?.success === false) setError(result.message);
           }}
         >
+          {error && (
+            <div className="callout warn" role="alert">
+              {error}
+            </div>
+          )}
           <div className="row-between">
             <div className="stack-xs" style={{ gap: 2 }}>
               <span className="mono text-xs text-muted">{current.id}</span>
@@ -88,6 +118,18 @@ export default function IntakeForm({ items, initialId, onCancel, onSubmit }) {
           </div>
 
           <Field
+            label="Storage bin code"
+            required
+            maxLength={40}
+            placeholder="e.g. BIN-A3"
+            value={storageBinCode}
+            onChange={(e) => {
+              setStorageBinCode(e.target.value);
+              setError("");
+            }}
+          />
+
+          <Field
             label="Private identifying details (officer inspection)"
             as="textarea"
             value={privateNotes}
@@ -95,19 +137,34 @@ export default function IntakeForm({ items, initialId, onCancel, onSubmit }) {
             placeholder="Record hidden identifiers confirmed during physical inspection..."
           />
 
+          <Field
+            label="Rejection note (required to reject)"
+            as="textarea"
+            maxLength={500}
+            value={rejectionNote}
+            onChange={(e) => {
+              setRejectionNote(e.target.value);
+              setError("");
+            }}
+            placeholder="Explain why this found-item report cannot be verified."
+          />
+
           <div className="row" style={{ justifyContent: "flex-end" }}>
             <Button variant="secondary" onClick={onCancel}>
               <ArrowLeft size={15} /> Cancel
             </Button>
+            <Button type="button" variant="secondary" onClick={handleReject}>
+              Reject report
+            </Button>
             <Button type="submit" variant="primary" size="lg">
-              <Inbox size={16} /> Record custody &amp; publish
+              <Inbox size={16} /> Verify &amp; publish
             </Button>
           </div>
         </form>
 
         <div className="stack-md">
           <Card>
-            <h3>Pending intake ({awaiting.length})</h3>
+            <h3>Pending verification ({awaiting.length})</h3>
             <div className="stack-xs">
               {awaiting.map((item) => (
                 <button

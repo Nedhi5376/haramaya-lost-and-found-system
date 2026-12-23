@@ -10,8 +10,14 @@ import { computeMatchScore, formatDisplayDate } from "../../utils/format";
 export default function MatchReview({ matches, reports, items, onResolve }) {
   const [selectedId, setSelectedId] = useState(matches[0]?.id || "");
   const [note, setNote] = useState("");
+  const [error, setError] = useState("");
 
   const current = matches.find((m) => m.id === selectedId) || matches[0];
+  const resolve = (decision) => {
+    const result = onResolve(current.id, decision, note);
+    if (result?.success === false) setError(result.message);
+  };
+
   if (!current) {
     return (
       <div className="stack-lg">
@@ -42,7 +48,15 @@ export default function MatchReview({ matches, reports, items, onResolve }) {
         {matches.length > 1 && (
           <div className="chip-row">
             {matches.map((m) => (
-              <button key={m.id} className={`chip ${m.id === current.id ? "active" : ""}`} onClick={() => setSelectedId(m.id)}>
+              <button
+                key={m.id}
+                className={`chip ${m.id === current.id ? "active" : ""}`}
+                onClick={() => {
+                  setSelectedId(m.id);
+                  setNote("");
+                  setError("");
+                }}
+              >
                 <GitCompare size={12} /> {m.id}
               </button>
             ))}
@@ -122,18 +136,26 @@ export default function MatchReview({ matches, reports, items, onResolve }) {
           </div>
         ) : (
           <>
+            {error && (
+              <div className="callout warn" role="alert">
+                {error}
+              </div>
+            )}
             <Field
               label="Officer note (optional)"
               as="textarea"
               placeholder="Add any observation before linking or dismissing..."
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => {
+                setNote(e.target.value);
+                setError("");
+              }}
             />
             <div className="row" style={{ justifyContent: "flex-end" }}>
-              <Button variant="secondary" onClick={() => onResolve(current.id, "Dismissed", note)}>
+              <Button variant="secondary" onClick={() => resolve("Dismissed")}>
                 <X size={15} /> Dismiss suggestion
               </Button>
-              <Button variant="primary" size="lg" onClick={() => onResolve(current.id, "Linked", note)}>
+              <Button variant="primary" size="lg" onClick={() => resolve("Linked")}>
                 <Link2 size={16} /> Link records &amp; notify owner
               </Button>
             </div>

@@ -68,7 +68,7 @@ export const STATUS_TONE = {
   Linked: "success",
   "Under review": "warn",
   Searching: "warn",
-  "Awaiting intake": "warn",
+  "Pending Verification": "warn",
   "Possible match": "info",
   "More evidence needed": "warn",
   Rejected: "danger",

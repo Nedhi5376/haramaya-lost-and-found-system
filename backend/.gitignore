@@ -1,0 +1,19 @@
+# .NET build outputs
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Uploaded lost report photos (keep folder tracked)
+src/LostAndFound.Api/Uploads/lost-photos/*
+!src/LostAndFound.Api/Uploads/lost-photos/.gitkeep
+
+# Local secret overrides
+src/LostAndFound.Api/appsettings.Development.json
+src/LostAndFound.Api/appsettings.Local.json
+
+# Local SQLite database files
+*.db
+*.db-shm
+*.db-wal

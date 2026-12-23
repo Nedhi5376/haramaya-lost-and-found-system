@@ -150,9 +150,54 @@
   color: var(--status-info-fg);
 }
 
+.stat-icon.success {
+  background: var(--status-success-bg);
+  color: var(--status-success-fg);
+}
+
 .stat-icon.danger {
   background: var(--status-danger-bg);
   color: var(--status-danger-fg);
+}
+
+.campus-stat-grid .stat-card {
+  border-top: 3px solid transparent;
+}
+
+.campus-stat-grid .stat-card.tone-emerald,
+.campus-stat-grid .stat-card.tone-emerald.clickable:hover {
+  border-top-color: var(--hu-emerald-700);
+}
+
+.campus-stat-grid .stat-card.tone-emerald .stat-value {
+  color: var(--hu-emerald-700);
+}
+
+.campus-stat-grid .stat-card.tone-gold,
+.campus-stat-grid .stat-card.tone-gold.clickable:hover {
+  border-top-color: var(--hu-gold-600);
+}
+
+.campus-stat-grid .stat-card.tone-gold .stat-value {
+  color: var(--hu-gold-600);
+}
+
+.campus-stat-grid .stat-card.tone-success,
+.campus-stat-grid .stat-card.tone-success.clickable:hover {
+  border-top-color: var(--status-success-fg);
+}
+
+.campus-stat-grid .stat-card.tone-success .stat-value {
+  color: var(--status-success-fg);
+}
+
+.campus-stat-grid .stat-card.tone-info,
+.campus-stat-grid .stat-card.tone-info.clickable:hover {
+  border-top-color: var(--status-info-fg);
+}
+
+.campus-stat-grid .stat-card.tone-info .stat-value {
+  color: var(--status-info-fg);
 }
 
 .stat-value {
@@ -324,6 +369,36 @@
 }
 
 /* Forms */
+@keyframes formEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.grid-asymmetric > form.card.pad-lg,
+.drawer form {
+  animation: formEnter var(--dur-base) var(--ease) both;
+}
+
+.grid-asymmetric > form.card.pad-lg {
+  border-top: 3px solid var(--hu-emerald-700);
+  transition:
+    transform var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.grid-asymmetric > form.card.pad-lg:hover {
+  border-top-color: var(--hu-gold-500);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
 .field {
   display: grid;
   gap: 6px;
@@ -357,13 +432,17 @@
   background: #fff;
   color: var(--text-primary);
   font-size: 13.5px;
-  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+  transition:
+    border-color var(--dur-fast),
+    box-shadow var(--dur-fast),
+    background-color var(--dur-fast);
 }
 
 .input:hover,
 .select:hover,
 .textarea:hover {
-  border-color: var(--border-strong);
+  border-color: var(--hu-emerald-600);
+  background-color: var(--hu-mint-50);
 }
 
 .input:focus,
@@ -418,12 +497,18 @@
   align-items: center;
   gap: 14px;
   cursor: pointer;
-  transition: border-color var(--dur-fast), background var(--dur-fast);
+  transition:
+    border-color var(--dur-fast),
+    background var(--dur-fast),
+    box-shadow var(--dur-fast),
+    transform var(--dur-fast) var(--ease);
 }
 
 .upload-zone:hover {
   border-color: var(--hu-emerald-700);
   background: var(--hu-mint-50);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
 
 .upload-preview {
@@ -444,6 +529,23 @@
   place-items: center;
   color: var(--hu-emerald-700);
   flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-asymmetric > form.card.pad-lg,
+  .drawer form,
+  .input,
+  .select,
+  .textarea,
+  .upload-zone {
+    animation: none;
+    transition: none;
+  }
+
+  .grid-asymmetric > form.card.pad-lg:hover,
+  .upload-zone:hover {
+    transform: none;
+  }
 }
 
 /* Filter Chips */

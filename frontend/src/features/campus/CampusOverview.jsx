@@ -89,7 +89,7 @@ export default function CampusOverview({ userId, userName, items, reports, claim
         </div>
       )}
 
-      <div className="grid-stats">
+      <div className="grid-stats campus-stat-grid">
         <StatCard
           label="My reports"
           value={myReports.length}
@@ -110,6 +110,7 @@ export default function CampusOverview({ userId, userName, items, reports, claim
           value={recovered}
           hint="Successfully returned"
           icon={PackageCheck}
+          tone="success"
           onClick={() => onNavigate("claims")}
         />
         <StatCard

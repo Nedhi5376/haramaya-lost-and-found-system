@@ -9,10 +9,10 @@ import Table from "../../components/ui/Table";
 export default function OfficerOverview({ items, claims, matches, onNavigate, onSelectTask }) {
   const [filter, setFilter] = useState("All");
 
-  const awaitingIntake = items.filter((i) => i.status === "Awaiting intake");
+  const awaitingIntake = items.filter((i) => ["Awaiting intake", "Pending Verification"].includes(i.status));
   const pendingMatches = matches.filter((m) => m.status === "Possible match");
   const pendingClaims = claims.filter((c) => c.status === "Under review" || c.status === "More evidence needed");
-  const readyPickup = claims.filter((c) => c.status === "Ready for pickup");
+  const readyPickup = claims.filter((c) => ["Approved", "Ready for pickup"].includes(c.status));
 
   const queue = useMemo(() => {
     const rows = [
@@ -102,7 +102,7 @@ export default function OfficerOverview({ items, claims, matches, onNavigate, on
 
       <div className="grid-stats">
         <StatCard
-          label="Awaiting intake"
+          label="Pending verification"
           value={awaitingIntake.length}
           hint="Confirm desk hand-in"
           icon={Inbox}
