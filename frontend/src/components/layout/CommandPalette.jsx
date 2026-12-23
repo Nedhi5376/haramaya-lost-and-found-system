@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Package, Search, FileText, ClipboardCheck, Users, History, X } from "lucide-react";
+import { useEscapeKey } from "../../hooks/useEscapeKey";
 
 export default function CommandPalette({
   open,
@@ -19,16 +20,15 @@ export default function CommandPalette({
   const [query, setQuery] = useState("");
   const inputRef = useRef(null);
 
+  useEscapeKey(open, onClose);
+
   useEffect(() => {
     if (!open) {
       setQuery("");
       return;
     }
     setTimeout(() => inputRef.current?.focus(), 20);
-    const onKey = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   const q = query.trim().toLowerCase();
 
