@@ -1,1 +1,15 @@
-// Interface for US-07, US-08 (Burka) · US-10, US-11 (Yihune)
+using LostAndFound.Api.DTOs.Officer;
+
+namespace LostAndFound.Api.Services.Interfaces;
+
+public interface IOfficerService
+{
+    Task<List<SuggestedMatchDto>> GetSuggestedMatchesAsync(int foundItemId);
+    Task<MatchResponseDto> ConfirmMatchAsync(int officerUserId, ConfirmMatchRequest request);
+
+    Task<List<PendingClaimReviewDto>> GetPendingClaimsAsync();
+    Task<ApproveClaimResponseDto> ApproveClaimAsync(int claimId, int officerUserId);
+    Task<RejectClaimResponseDto> RejectClaimAsync(int claimId, int officerUserId, RejectClaimRequest request);
+
+    Task<HandoverResponseDto> RecordHandoverAsync(int officerUserId, RecordHandoverRequest request);
+}
