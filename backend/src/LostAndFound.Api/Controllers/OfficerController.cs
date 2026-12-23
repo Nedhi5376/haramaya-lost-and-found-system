@@ -18,6 +18,29 @@ public class OfficerController : ControllerBase
 
     public OfficerController(IOfficerService officerService) => _officerService = officerService;
 
+    [HttpGet("found-items/pending")]
+    public async Task<IActionResult> GetPendingFoundItems()
+    {
+        var items = await _officerService.GetPendingFoundItemsAsync();
+        return Ok(ApiResponse<List<PendingFoundItemDto>>.Ok(items, "Pending found items retrieved."));
+    }
+
+    [HttpPatch("found-items/{id:int}/verify")]
+    public async Task<IActionResult> VerifyFoundItem(int id, [FromBody] VerifyFoundItemRequest request)
+    {
+        var officerUserId = GetCurrentUserId();
+        var result = await _officerService.VerifyFoundItemAsync(id, officerUserId, request);
+        return Ok(ApiResponse<VerifyFoundItemResponseDto>.Ok(result, "Found item verified and published."));
+    }
+
+    [HttpPatch("found-items/{id:int}/reject")]
+    public async Task<IActionResult> RejectFoundItem(int id, [FromBody] RejectFoundItemRequest request)
+    {
+        var officerUserId = GetCurrentUserId();
+        var result = await _officerService.RejectFoundItemAsync(id, officerUserId, request);
+        return Ok(ApiResponse<RejectFoundItemResponseDto>.Ok(result, "Found item rejected."));
+    }
+
     [HttpGet("found-items/{id:int}/suggested-matches")]
     public async Task<IActionResult> GetSuggestedMatches(int id)
     {
