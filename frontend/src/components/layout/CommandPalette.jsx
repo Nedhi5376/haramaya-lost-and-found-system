@@ -2,6 +2,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Package, Search, FileText, ClipboardCheck, Users, History, X } from "lucide-react";
 import { useEscapeKey } from "../../hooks/useEscapeKey";
 
+function CommandGroup({ label, entries, renderItem }) {
+  if (entries.length === 0) return null;
+  return (
+    <>
+      <div className="cmd-group-label">{label}</div>
+      {entries.map(renderItem)}
+    </>
+  );
+}
+
 export default function CommandPalette({
   open,
   onClose,
@@ -113,142 +123,136 @@ export default function CommandPalette({
             </div>
           )}
 
-          {filteredPages.length > 0 && (
-            <>
-              <div className="cmd-group-label">Navigation</div>
-              {filteredPages.map((p) => {
-                const Icon = p.icon;
-                return (
-                  <button
-                    key={p.id}
-                    className="cmd-item"
-                    onClick={() => {
-                      onNavigate(p.id);
-                      onClose();
-                    }}
-                  >
-                    <Icon size={16} className="text-muted" />
-                    <span className="fw-600">{p.label}</span>
-                    <ArrowRight size={14} className="cmd-item-sub" />
-                  </button>
-                );
-              })}
-            </>
-          )}
-
-          {filteredItems.length > 0 && (
-            <>
-              <div className="cmd-group-label">{roleId === "officer" ? "Desk Inventory" : "Found Items"}</div>
-              {filteredItems.map((it) => (
+          <CommandGroup
+            label="Navigation"
+            entries={filteredPages}
+            renderItem={(p) => {
+              const Icon = p.icon;
+              return (
                 <button
-                  key={it.id}
+                  key={p.id}
                   className="cmd-item"
                   onClick={() => {
-                    if (roleId === "officer") {
-                      const target = it.status === "Awaiting intake" ? "intake" : it.status === "Possible match" ? "match" : "officer";
-                      onSelectOfficerTask(target, it.id);
-                    } else {
-                      onOpenItem(it);
-                    }
+                    onNavigate(p.id);
                     onClose();
                   }}
                 >
-                  <Package size={16} className="text-muted" />
-                  <span className="mono text-muted">{it.id}</span>
-                  <span className="fw-600 truncate">{it.title}</span>
-                  <span className="cmd-item-sub">{roleId === "officer" ? it.status : it.location}</span>
+                  <Icon size={16} className="text-muted" />
+                  <span className="fw-600">{p.label}</span>
+                  <ArrowRight size={14} className="cmd-item-sub" />
                 </button>
-              ))}
-            </>
-          )}
+              );
+            }}
+          />
 
-          {filteredReports.length > 0 && (
-            <>
-              <div className="cmd-group-label">My Reports</div>
-              {filteredReports.map((r) => (
-                <button
-                  key={r.id}
-                  className="cmd-item"
-                  onClick={() => {
-                    onNavigate("reports");
-                    onClose();
-                  }}
-                >
-                  <FileText size={16} className="text-muted" />
-                  <span className="mono text-muted">{r.id}</span>
-                  <span className="fw-600 truncate">{r.title}</span>
-                  <span className="cmd-item-sub">{r.status}</span>
-                </button>
-              ))}
-            </>
-          )}
+          <CommandGroup
+            label={roleId === "officer" ? "Desk Inventory" : "Found Items"}
+            entries={filteredItems}
+            renderItem={(it) => (
+              <button
+                key={it.id}
+                className="cmd-item"
+                onClick={() => {
+                  if (roleId === "officer") {
+                    const target = it.status === "Awaiting intake" ? "intake" : it.status === "Possible match" ? "match" : "officer";
+                    onSelectOfficerTask(target, it.id);
+                  } else {
+                    onOpenItem(it);
+                  }
+                  onClose();
+                }}
+              >
+                <Package size={16} className="text-muted" />
+                <span className="mono text-muted">{it.id}</span>
+                <span className="fw-600 truncate">{it.title}</span>
+                <span className="cmd-item-sub">{roleId === "officer" ? it.status : it.location}</span>
+              </button>
+            )}
+          />
 
-          {filteredClaims.length > 0 && (
-            <>
-              <div className="cmd-group-label">{roleId === "officer" ? "All Claims" : "My Claims"}</div>
-              {filteredClaims.map((c) => (
-                <button
-                  key={c.id}
-                  className="cmd-item"
-                  onClick={() => {
-                    if (roleId === "officer") {
-                      onSelectOfficerTask(c.status === "Ready for pickup" ? "handover" : "review", c.id);
-                    } else {
-                      onNavigate("claims");
-                    }
-                    onClose();
-                  }}
-                >
-                  <ClipboardCheck size={16} className="text-muted" />
-                  <span className="mono text-muted">{c.id}</span>
-                  <span className="fw-600 truncate">{c.itemTitle}</span>
-                  <span className="cmd-item-sub">{c.status}</span>
-                </button>
-              ))}
-            </>
-          )}
+          <CommandGroup
+            label="My Reports"
+            entries={filteredReports}
+            renderItem={(r) => (
+              <button
+                key={r.id}
+                className="cmd-item"
+                onClick={() => {
+                  onNavigate("reports");
+                  onClose();
+                }}
+              >
+                <FileText size={16} className="text-muted" />
+                <span className="mono text-muted">{r.id}</span>
+                <span className="fw-600 truncate">{r.title}</span>
+                <span className="cmd-item-sub">{r.status}</span>
+              </button>
+            )}
+          />
 
-          {filteredUsers.length > 0 && (
-            <>
-              <div className="cmd-group-label">User Directory</div>
-              {filteredUsers.map((u) => (
-                <button
-                  key={u.id}
-                  className="cmd-item"
-                  onClick={() => {
-                    onNavigate("users");
-                    onClose();
-                  }}
-                >
-                  <Users size={16} className="text-muted" />
-                  <span className="mono text-muted">{u.id}</span>
-                  <span className="fw-600 truncate">{u.name}</span>
-                  <span className="cmd-item-sub">{u.role}</span>
-                </button>
-              ))}
-            </>
-          )}
+          <CommandGroup
+            label={roleId === "officer" ? "All Claims" : "My Claims"}
+            entries={filteredClaims}
+            renderItem={(c) => (
+              <button
+                key={c.id}
+                className="cmd-item"
+                onClick={() => {
+                  if (roleId === "officer") {
+                    onSelectOfficerTask(c.status === "Ready for pickup" ? "handover" : "review", c.id);
+                  } else {
+                    onNavigate("claims");
+                  }
+                  onClose();
+                }}
+              >
+                <ClipboardCheck size={16} className="text-muted" />
+                <span className="mono text-muted">{c.id}</span>
+                <span className="fw-600 truncate">{c.itemTitle}</span>
+                <span className="cmd-item-sub">{c.status}</span>
+              </button>
+            )}
+          />
 
-          {filteredAudit.length > 0 && (
-            <>
-              <div className="cmd-group-label">Audit Log</div>
-              {filteredAudit.map((a) => (
-                <button
-                  key={a.id}
-                  className="cmd-item"
-                  onClick={() => {
-                    onNavigate("audit");
-                    onClose();
-                  }}
-                >
-                  <History size={16} className="text-muted" />
-                  <span className="mono text-muted">{a.id}</span>
-                  <span className="fw-600 truncate">{a.action}</span>
-                  <span className="cmd-item-sub">{a.actor}</span>
-                </button>
-              ))}
-            </>
-          )}
+          <CommandGroup
+            label="User Directory"
+            entries={filteredUsers}
+            renderItem={(u) => (
+              <button
+                key={u.id}
+                className="cmd-item"
+                onClick={() => {
+                  onNavigate("users");
+                  onClose();
+                }}
+              >
+                <Users size={16} className="text-muted" />
+                <span className="mono text-muted">{u.id}</span>
+                <span className="fw-600 truncate">{u.name}</span>
+                <span className="cmd-item-sub">{u.role}</span>
+              </button>
+            )}
+          />
+
+          <CommandGroup
+            label="Audit Log"
+            entries={filteredAudit}
+            renderItem={(a) => (
+              <button
+                key={a.id}
+                className="cmd-item"
+                onClick={() => {
+                  onNavigate("audit");
+                  onClose();
+                }}
+              >
+                <History size={16} className="text-muted" />
+                <span className="mono text-muted">{a.id}</span>
+                <span className="fw-600 truncate">{a.action}</span>
+                <span className="cmd-item-sub">{a.actor}</span>
+              </button>
+            )}
+          />
         </div>
       </div>
     </div>
