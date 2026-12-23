@@ -15,6 +15,14 @@ export function formatDisplayDate(dateStr) {
   return dateStr;
 }
 
+export function getTodayIsoDate() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function getCurrentTimeHHMM() {
+  return new Date().toTimeString().slice(0, 5);
+}
+
 export function formatNowTimestamp() {
   const now = new Date();
   const date = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });

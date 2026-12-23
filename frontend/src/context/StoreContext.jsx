@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { INITIAL_STATE } from "../data/mockData";
-import { computeMatchScore, formatNowTimestamp, nextId } from "../utils/format";
+import { computeMatchScore, formatNowTimestamp, getCurrentTimeHHMM, getTodayIsoDate, nextId } from "../utils/format";
 
 const STORAGE_KEY = "hu-lost-found-state-v2";
 
@@ -68,7 +68,7 @@ export function StoreProvider({ children }) {
                 description: created.description,
                 privateNotes: created.privateNotes,
                 receivedAt: "Lost & Found Desk",
-                receivedTime: new Date().toTimeString().slice(0, 5),
+                receivedTime: getCurrentTimeHHMM(),
                 reportedBy: actorName,
                 photo: created.photo,
               },
@@ -143,7 +143,7 @@ export function StoreProvider({ children }) {
         location: payload.location,
         claimantId: claimant.id,
         claimantName: claimant.name,
-        submittedDate: new Date().toISOString().slice(0, 10),
+        submittedDate: getTodayIsoDate(),
         status: "Under review",
         evidence: payload.evidence.trim(),
         lostContext: payload.lostContext.trim(),

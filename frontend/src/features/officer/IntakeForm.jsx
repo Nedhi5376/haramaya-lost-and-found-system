@@ -6,7 +6,7 @@ import Button from "../../components/ui/Button";
 import Badge from "../../components/ui/Badge";
 import EmptyState from "../../components/ui/EmptyState";
 import { STORAGE_SLOTS } from "../../data/constants";
-import { formatDisplayDate } from "../../utils/format";
+import { formatDisplayDate, getTodayIsoDate } from "../../utils/format";
 
 export default function IntakeForm({ items, initialId, onCancel, onSubmit }) {
   const awaiting = items.filter((i) => i.status === "Awaiting intake");
@@ -15,7 +15,7 @@ export default function IntakeForm({ items, initialId, onCancel, onSubmit }) {
   );
   const current = awaiting.find((i) => i.id === selectedId);
 
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(getTodayIsoDate());
   const [time, setTime] = useState("11:44");
   const [receivedAt, setReceivedAt] = useState("Lost & Found Desk");
   const [storage, setStorage] = useState(STORAGE_SLOTS[2]);
