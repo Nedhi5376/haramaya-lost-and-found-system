@@ -9,6 +9,9 @@ export default function MyReports({
   reports,
   categories = CATEGORIES,
   locations = LOCATIONS,
+  loading = false,
+  error: loadError = "",
+  onRefresh,
   onNavigate,
   onEditReport,
   onCancelReport,
@@ -77,6 +80,11 @@ export default function MyReports({
         <div className="stack-xs" style={{ gap: 2 }}>
           <span className="fw-600">{r.title}</span>
           <span className="text-xs text-muted">{r.category}</span>
+          {r.isMatched && r.matchNotice && (
+            <span className="text-xs" style={{ color: "var(--status-info-fg)" }}>
+              {r.matchNotice}
+            </span>
+          )}
         </div>
       ),
     },
@@ -95,6 +103,11 @@ export default function MyReports({
           <p>Track all lost and found items you have reported to the campus desk.</p>
         </div>
         <div className="row">
+          {onRefresh && (
+            <Button variant="secondary" onClick={onRefresh} disabled={loading}>
+              {loading ? "Refreshing..." : "Refresh"}
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => onNavigate("found")}>
             <PackagePlus size={15} /> Report found
           </Button>
@@ -103,6 +116,12 @@ export default function MyReports({
           </Button>
         </div>
       </div>
+
+      {loadError && (
+        <div className="callout warn" role="alert">
+          {loadError}
+        </div>
+      )}
 
       <Card>
         <div className="row-between">

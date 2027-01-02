@@ -1,8 +1,22 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Edit3, MapPin, Plus, Power, Search, Tags, Trash2 } from "lucide-react";
+import { adminApi } from "@/api";
 import { Badge, Button, Card, EmptyState, Field, Table } from "@/components/ui";
+import { ENV } from "@/config/env";
 import { useDisclosure } from "@/hooks";
 import ReferenceDataModal from "./components/ReferenceDataModal";
+
+function normalizeRefEntry(entry, type) {
+  const id =
+    type === "categories"
+      ? entry.categoryId ?? entry.id
+      : entry.locationId ?? entry.id;
+  return {
+    id,
+    name: entry.name || "",
+    isActive: entry.isActive !== undefined ? Boolean(entry.isActive) : true,
+  };
+}
 
 const TABS = [
   { id: "categories", label: "Categories", singular: "category", icon: Tags, placeholder: "e.g. Lab Equipment" },
@@ -10,8 +24,8 @@ const TABS = [
 ];
 
 export default function ManageReferenceData({
-  categories = [],
-  locations = [],
+  categories: mockCategories = [],
+  locations: mockLocations = [],
   items = [],
   reports = [],
   onAddCategory,
@@ -20,11 +34,43 @@ export default function ManageReferenceData({
   onAddLocation,
   onUpdateLocation,
   onDeleteLocation,
+  onNotify,
 }) {
+  const isMock = ENV.USE_MOCK_API;
+  const [liveCategories, setLiveCategories] = useState([]);
+  const [liveLocations, setLiveLocations] = useState([]);
+  const [loading, setLoading] = useState(!isMock);
   const [activeTab, setActiveTab] = useState("categories");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [error, setError] = useState("");
+
+  const loadReferenceData = useCallback(async () => {
+    if (isMock) return;
+    setLoading(true);
+    setError("");
+    try {
+      const [catRes, locRes] = await Promise.all([
+        adminApi.getCategories(),
+        adminApi.getLocations(),
+      ]);
+      const cats = Array.isArray(catRes?.data) ? catRes.data : catRes?.data?.items || [];
+      const locs = Array.isArray(locRes?.data) ? locRes.data : locRes?.data?.items || [];
+      setLiveCategories(cats.map((c) => normalizeRefEntry(c, "categories")));
+      setLiveLocations(locs.map((l) => normalizeRefEntry(l, "locations")));
+    } catch (err) {
+      setError(err?.message || "Failed to load categories and locations.");
+    } finally {
+      setLoading(false);
+    }
+  }, [isMock]);
+
+  useEffect(() => {
+    loadReferenceData();
+  }, [loadReferenceData]);
+
+  const categories = isMock ? mockCategories : liveCategories;
+  const locations = isMock ? mockLocations : liveLocations;
 
   const addModal = useDisclosure(false);
   const [newName, setNewName] = useState("");
@@ -72,17 +118,38 @@ export default function ManageReferenceData({
     setModalError("");
   };
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
-    const handler = isCategory ? onAddCategory : onAddLocation;
-    const res = handler(newName);
-    if (res?.success === false) {
-      setModalError(res.message);
+    if (isMock) {
+      const handler = isCategory ? onAddCategory : onAddLocation;
+      const res = handler(newName);
+      if (res?.success === false) {
+        setModalError(res.message);
+        return;
+      }
+      setNewName("");
+      setModalError("");
+      addModal.close();
       return;
     }
-    setNewName("");
-    setModalError("");
-    addModal.close();
+
+    try {
+      const res = isCategory
+        ? await adminApi.createCategory(newName.trim())
+        : await adminApi.createLocation(newName.trim());
+      const created = normalizeRefEntry(res?.data || { name: newName.trim(), isActive: true }, activeTab);
+      if (isCategory) {
+        setLiveCategories((prev) => [...prev, created]);
+      } else {
+        setLiveLocations((prev) => [...prev, created]);
+      }
+      if (onNotify) onNotify(`${isCategory ? "Category" : "Location"} added`, `Created "${created.name}" (#${created.id}).`);
+      setNewName("");
+      setModalError("");
+      addModal.close();
+    } catch (err) {
+      setModalError(err?.message || "Failed to create entry.");
+    }
   };
 
   const openEdit = (entry) => {
@@ -93,31 +160,86 @@ export default function ManageReferenceData({
     setError("");
   };
 
-  const handleUpdate = (e) => {
+  const handleUpdate = async (e) => {
     e.preventDefault();
     if (!editing) return;
-    const handler = isCategory ? onUpdateCategory : onUpdateLocation;
-    const res = handler(editing.id, { name: editName, isActive: editActive });
-    if (res?.success === false) {
-      setModalError(res.message);
+    if (isMock) {
+      const handler = isCategory ? onUpdateCategory : onUpdateLocation;
+      const res = handler(editing.id, { name: editName, isActive: editActive });
+      if (res?.success === false) {
+        setModalError(res.message);
+        return;
+      }
+      setEditing(null);
+      setModalError("");
       return;
     }
-    setEditing(null);
-    setModalError("");
+
+    try {
+      const payload = { name: editName.trim(), isActive: editActive };
+      const res = isCategory
+        ? await adminApi.updateCategory(editing.id, payload)
+        : await adminApi.updateLocation(editing.id, payload);
+      const updated = normalizeRefEntry(res?.data || { ...editing, ...payload }, activeTab);
+      if (isCategory) {
+        setLiveCategories((prev) => prev.map((c) => (String(c.id) === String(editing.id) ? updated : c)));
+      } else {
+        setLiveLocations((prev) => prev.map((l) => (String(l.id) === String(editing.id) ? updated : l)));
+      }
+      if (onNotify) onNotify(`${isCategory ? "Category" : "Location"} updated`, `"${updated.name}" saved.`);
+      setEditing(null);
+      setModalError("");
+    } catch (err) {
+      setModalError(err?.message || "Failed to update entry.");
+    }
   };
 
-  const handleToggleActive = (entry) => {
+  const handleToggleActive = async (entry) => {
     setError("");
-    const handler = isCategory ? onUpdateCategory : onUpdateLocation;
-    const res = handler(entry.id, { name: entry.name, isActive: !entry.isActive });
-    if (res?.success === false) setError(res.message);
+    if (isMock) {
+      const handler = isCategory ? onUpdateCategory : onUpdateLocation;
+      const res = handler(entry.id, { name: entry.name, isActive: !entry.isActive });
+      if (res?.success === false) setError(res.message);
+      return;
+    }
+
+    try {
+      const payload = { name: entry.name, isActive: !entry.isActive };
+      const res = isCategory
+        ? await adminApi.updateCategory(entry.id, payload)
+        : await adminApi.updateLocation(entry.id, payload);
+      const updated = normalizeRefEntry(res?.data || { ...entry, ...payload }, activeTab);
+      if (isCategory) {
+        setLiveCategories((prev) => prev.map((c) => (String(c.id) === String(entry.id) ? updated : c)));
+      } else {
+        setLiveLocations((prev) => prev.map((l) => (String(l.id) === String(entry.id) ? updated : l)));
+      }
+      if (onNotify) onNotify(`${isCategory ? "Category" : "Location"} updated`, `"${updated.name}" is now ${updated.isActive ? "Active" : "Inactive"}.`);
+    } catch (err) {
+      setError(err?.message || "Failed to update status.");
+    }
   };
 
-  const handleDelete = (entry) => {
+  const handleDelete = async (entry) => {
     setError("");
-    const handler = isCategory ? onDeleteCategory : onDeleteLocation;
-    const res = handler(entry.id);
-    if (res?.success === false) setError(res.message);
+    if (isMock) {
+      const handler = isCategory ? onDeleteCategory : onDeleteLocation;
+      const res = handler(entry.id);
+      if (res?.success === false) setError(res.message);
+      return;
+    }
+
+    try {
+      await (isCategory ? adminApi.deleteCategory(entry.id) : adminApi.deleteLocation(entry.id));
+      if (isCategory) {
+        setLiveCategories((prev) => prev.filter((c) => String(c.id) !== String(entry.id)));
+      } else {
+        setLiveLocations((prev) => prev.filter((l) => String(l.id) !== String(entry.id)));
+      }
+      if (onNotify) onNotify(`${isCategory ? "Category" : "Location"} deleted`, `"${entry.name}" removed.`);
+    } catch (err) {
+      setError(err?.message || "Failed to delete entry.");
+    }
   };
 
   const columns = [

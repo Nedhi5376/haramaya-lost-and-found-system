@@ -1,53 +1,102 @@
 import { useState } from "react";
 import { AlertTriangle, ArrowRight, Hash, Lock, Mail, User } from "lucide-react";
 import { Button, Field } from "@/components/ui";
+import { ENV } from "@/config/env";
 import { QUICK_DEMO_USER_IDS, ROLE_META } from "@/constants";
 import { roleIdFromLabel } from "@/utils/rbac";
 import AuthHero from "./components/AuthHero";
 import DemoAccountPicker from "./components/DemoAccountPicker";
 
-export default function AuthPage({ mode = "signin", users = [], onToggleMode, onSignIn, onSignUp }) {
+function getFieldError(fieldErrors, ...keys) {
+  if (!fieldErrors) return "";
+  for (const key of keys) {
+    const val = fieldErrors[key] || fieldErrors[key.toLowerCase()];
+    if (Array.isArray(val) && val.length > 0) return val[0];
+    if (typeof val === "string" && val) return val;
+  }
+  return "";
+}
+
+export default function AuthPage({
+  mode = "signin",
+  users = [],
+  sessionMessage = "",
+  onToggleMode,
+  onSignIn,
+  onSignUp,
+}) {
   const isSignup = mode === "signup";
+  const isMock = ENV.USE_MOCK_API;
   const demoAccounts = QUICK_DEMO_USER_IDS.map((id) => users.find((u) => u.id === id)).filter(Boolean);
 
-  const [selectedEmail, setSelectedEmail] = useState(demoAccounts[0]?.email || "yihune.baley@haramaya.edu.et");
+  const [selectedEmail, setSelectedEmail] = useState(
+    isMock ? demoAccounts[0]?.email || "yihune.baley@haramaya.edu.et" : ""
+  );
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const selectedAccount = users.find((u) => u.email.toLowerCase() === selectedEmail.trim().toLowerCase());
+  const selectedAccount = isMock
+    ? users.find((u) => u.email.toLowerCase() === selectedEmail.trim().toLowerCase())
+    : null;
   const selectedRoleId = selectedAccount ? roleIdFromLabel(selectedAccount.role) : "campus";
 
-  const handleSubmit = (e) => {
+  const clearErrors = () => {
+    if (error) setError("");
+    if (fieldErrors) setFieldErrors(null);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    clearErrors();
     const f = e.target.elements;
 
     if (isSignup) {
       if (f.pw.value !== f.pw2.value) {
+        setFieldErrors({ confirmPassword: ["Passwords do not match. Please re-enter to confirm."] });
         setError("Passwords do not match. Please re-enter to confirm.");
         return;
       }
-      const res = onSignUp({
-        name: f.fullName.value,
-        email: f.email.value,
-        phoneNumber: f.phoneNumber?.value || "",
-        department: f.dept?.value || "Student · Campus",
-      });
-      if (res?.error) setError(res.error);
+      setSubmitting(true);
+      try {
+        const res = await onSignUp({
+          fullName: f.fullName.value.trim(),
+          email: f.email.value.trim(),
+          phoneNumber: f.phoneNumber?.value.trim() || "",
+          password: f.pw.value,
+          department: f.dept?.value.trim() || "",
+        });
+        if (res?.error) {
+          setError(res.error);
+          setFieldErrors(res.errors || null);
+        }
+      } catch (err) {
+        setError(err?.message || "Registration failed.");
+        setFieldErrors(err?.errors || null);
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
-    const email = f.email.value.trim().toLowerCase();
-    const matched = users.find((u) => u.email.toLowerCase() === email);
-    if (!matched) {
-      setError("No account found with that university email. Pick a demo account above or create a new account.");
-      return;
+    const email = f.email.value.trim();
+    const password = f.pw.value;
+    setSubmitting(true);
+    try {
+      const res = await onSignIn({ email, password });
+      if (res?.error) {
+        setError(res.error);
+        setFieldErrors(res.errors || null);
+      }
+    } catch (err) {
+      setError(err?.message || "Sign in failed.");
+      setFieldErrors(err?.errors || null);
+    } finally {
+      setSubmitting(false);
     }
-    if (matched.status !== "Active") {
-      setError(`This account (${matched.id}) is currently inactive. Contact an administrator to reactivate access.`);
-      return;
-    }
-    onSignIn(matched);
   };
+
+  const displayedError = error || sessionMessage;
 
   return (
     <div className="auth-shell">
@@ -64,13 +113,13 @@ export default function AuthPage({ mode = "signin", users = [], onToggleMode, on
             </p>
           </div>
 
-          {!isSignup && (
+          {!isSignup && isMock && (
             <DemoAccountPicker
               demoAccounts={demoAccounts}
               selectedEmail={selectedEmail}
               onSelect={(email) => {
                 setSelectedEmail(email);
-                setError("");
+                clearErrors();
               }}
             />
           )}
@@ -78,10 +127,32 @@ export default function AuthPage({ mode = "signin", users = [], onToggleMode, on
           {isSignup && (
             <>
               <div className="form-grid">
-                <Field label="Full name" name="fullName" icon={User} placeholder="e.g. Abebe Kebede" required />
-                <Field label="Phone number" name="phoneNumber" placeholder="+251911223344" required />
+                <Field
+                  label="Full name"
+                  name="fullName"
+                  icon={User}
+                  placeholder="e.g. Abebe Kebede"
+                  error={getFieldError(fieldErrors, "fullName", "FullName")}
+                  onChange={clearErrors}
+                  required
+                />
+                <Field
+                  label="Phone number"
+                  name="phoneNumber"
+                  placeholder="+251911223344"
+                  error={getFieldError(fieldErrors, "phoneNumber", "PhoneNumber")}
+                  onChange={clearErrors}
+                  required
+                />
               </div>
-              <Field label="Department" name="dept" icon={Hash} placeholder="e.g. Software Engineering" required />
+              {isMock && (
+                <Field
+                  label="Department"
+                  name="dept"
+                  icon={Hash}
+                  placeholder="e.g. Software Engineering"
+                />
+              )}
             </>
           )}
 
@@ -91,8 +162,12 @@ export default function AuthPage({ mode = "signin", users = [], onToggleMode, on
             type="email"
             icon={Mail}
             placeholder="name@haramaya.edu.et"
-            value={isSignup ? undefined : selectedEmail}
-            onChange={isSignup ? undefined : (e) => { setSelectedEmail(e.target.value); setError(""); }}
+            value={isSignup || !isMock ? undefined : selectedEmail}
+            error={getFieldError(fieldErrors, "email", "Email")}
+            onChange={(e) => {
+              if (!isSignup && isMock) setSelectedEmail(e.target.value);
+              clearErrors();
+            }}
             required
           />
 
@@ -104,7 +179,9 @@ export default function AuthPage({ mode = "signin", users = [], onToggleMode, on
               icon={Lock}
               placeholder="••••••••"
               minLength={isSignup ? 8 : undefined}
-              defaultValue={isSignup ? "" : "demo1234"}
+              defaultValue={!isSignup && isMock ? "demo1234" : ""}
+              error={getFieldError(fieldErrors, "password", "Password")}
+              onChange={clearErrors}
               required
             />
             {isSignup && (
@@ -114,15 +191,17 @@ export default function AuthPage({ mode = "signin", users = [], onToggleMode, on
                 type="password"
                 icon={Lock}
                 placeholder="Re-enter password"
+                error={getFieldError(fieldErrors, "confirmPassword")}
+                onChange={clearErrors}
                 required
-                onChange={() => setError("")}
               />
             )}
           </div>
 
-          {error && (
+          {displayedError && (
             <div
               className="callout warn"
+              role="alert"
               style={{
                 padding: "10px 12px",
                 fontSize: 12.5,
@@ -132,13 +211,17 @@ export default function AuthPage({ mode = "signin", users = [], onToggleMode, on
               }}
             >
               <AlertTriangle size={16} style={{ color: "var(--status-danger-dot)" }} />
-              <span>{error}</span>
+              <span>{displayedError}</span>
             </div>
           )}
 
           <div className="stack-sm">
-            <Button type="submit" variant="primary" size="lg" block>
-              {isSignup
+            <Button type="submit" variant="primary" size="lg" block disabled={submitting}>
+              {submitting
+                ? isSignup
+                  ? "Creating account..."
+                  : "Signing in..."
+                : isSignup
                 ? "Create Campus User account"
                 : selectedAccount
                 ? `Sign in as ${ROLE_META[selectedRoleId].label}`
@@ -149,8 +232,9 @@ export default function AuthPage({ mode = "signin", users = [], onToggleMode, on
               type="button"
               variant="secondary"
               block
+              disabled={submitting}
               onClick={() => {
-                setError("");
+                clearErrors();
                 onToggleMode(isSignup ? "signin" : "signup");
               }}
             >

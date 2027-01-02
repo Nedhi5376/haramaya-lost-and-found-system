@@ -5,6 +5,12 @@ const TOKEN_KEY = "hu-lf-jwt";
 export const API_BASE_URL = ENV.API_BASE_URL;
 export const USE_MOCK_API = ENV.USE_MOCK_API;
 
+let unauthorizedHandler = null;
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = typeof handler === "function" ? handler : null;
+}
+
 export function getAuthToken() {
   try {
     return localStorage.getItem(TOKEN_KEY);
@@ -61,6 +67,9 @@ export async function apiRequest(path, { method = "GET", body, isFormData = fals
   }));
 
   if (!res.ok || payload?.success === false) {
+    if (res.status === 401 && unauthorizedHandler && !path.startsWith("/auth/")) {
+      unauthorizedHandler(payload?.message || "Your session has expired. Please sign in again.");
+    }
     throw new ApiError(res.status, payload?.message || `Request failed (${res.status})`, payload?.errors || null);
   }
 
