@@ -16,17 +16,32 @@ import Table from "../../components/ui/Table";
 import ItemCard from "../../components/items/ItemCard";
 import { formatDisplayDate } from "@/utils/date";
 
-export default function CampusOverview({ userId, userName, items, reports, claims, matches, onNavigate, onOpenItem }) {
+export default function CampusOverview({
+  userId,
+  userName,
+  items,
+  reports,
+  claims,
+  matches = [],
+  loading = false,
+  error = "",
+  onNavigate,
+  onOpenItem,
+}) {
   const firstName = userName.split(" ")[0];
   const myReports = reports.filter((r) => r.ownerId === userId);
   const myReportIds = new Set(myReports.map((r) => r.id));
   const myClaims = claims.filter((c) => c.claimantId === userId);
-  const openClaims = myClaims.filter((c) => c.status !== "Returned" && c.status !== "Rejected").length;
+  const openClaims = myClaims.filter((c) => !c.isHandedOver && c.status !== "Returned" && c.status !== "Rejected").length;
   const recovered = myReports.filter((r) => ["Resolved", "Returned"].includes(r.status)).length;
   const availableItems = items.filter((i) => i.status === "Available");
-  const activeMatchCount = matches.filter(
-    (m) => myReportIds.has(m.lostReportId) && (m.status === "Possible match" || m.status === "Linked")
-  ).length;
+  const matchedReports = myReports.filter((r) => r.isMatched || r.status === "Matched");
+  const activeMatchCount =
+    matchedReports.length > 0
+      ? matchedReports.length
+      : matches.filter(
+          (m) => myReportIds.has(m.lostReportId) && (m.status === "Possible match" || m.status === "Linked")
+        ).length;
 
   const columns = [
     {
