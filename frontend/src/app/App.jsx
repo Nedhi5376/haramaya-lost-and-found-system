@@ -4,7 +4,9 @@ import { useAuth } from "@/context/AuthContext";
 import { useReferenceData } from "@/context/ReferenceDataContext";
 import { useStore } from "@/context/StoreContext";
 import { useToast } from "@/context/ToastContext";
+import { ENV } from "@/config/env";
 import { DEMO_USER_IDS, ROLE_META } from "@/constants";
+import { useMyActivity } from "@/hooks";
 import { canAccessPage } from "@/utils/rbac";
 import { AccessDenied, ErrorBoundary } from "@/components/ui";
 import AppShell from "@/components/layout/AppShell";
@@ -52,6 +54,8 @@ function WorkspaceApp() {
   const routerNavigate = useNavigate();
 
   const { activeUser, activeRole, authMode, setAuthMode } = auth;
+  const myActivity = useMyActivity(activeUser);
+  const isMock = ENV.USE_MOCK_API;
 
   const [selectedItemId, setSelectedItemId] = useState("FF-1088");
   const [taskId, setTaskId] = useState(null);
@@ -78,23 +82,25 @@ function WorkspaceApp() {
   }, [routeInfo.itemId, selectedItemId]);
 
   // Strictly scoped personal records for Campus Users
-  const userReports = useMemo(
-    () => (activeUser ? store.reports.filter((r) => r.ownerId === activeUser.id) : []),
-    [store.reports, activeUser]
-  );
+  const userReports = useMemo(() => {
+    if (!activeUser) return [];
+    if (!isMock) return myActivity.reports;
+    return store.reports.filter((r) => r.ownerId === activeUser.id);
+  }, [isMock, myActivity.reports, store.reports, activeUser]);
 
-  const userClaims = useMemo(
-    () => (activeUser ? store.claims.filter((c) => c.claimantId === activeUser.id) : []),
-    [store.claims, activeUser]
-  );
+  const userClaims = useMemo(() => {
+    if (!activeUser) return [];
+    if (!isMock) return myActivity.claims;
+    return store.claims.filter((c) => c.claimantId === activeUser.id);
+  }, [isMock, myActivity.claims, store.claims, activeUser]);
 
   const counts = useMemo(
     () => ({
       availableItems: store.items.filter((i) => i.status === "Available").length,
-      openClaims: userClaims.filter((c) => c.status !== "Returned" && c.status !== "Rejected").length,
+      openClaims: userClaims.filter((c) => !c.isHandedOver && c.status !== "Returned" && c.status !== "Rejected").length,
       awaitingIntake: store.items.filter((i) => ["Awaiting intake", "Pending Verification"].includes(i.status)).length,
       possibleMatches: store.matches.filter((m) => m.status === "Possible match").length,
-      pendingClaims: store.claims.filter((c) => c.status === "Under review" || c.status === "More evidence needed").length,
+      pendingClaims: store.claims.filter((c) => c.status === "Under review" || c.status === "More evidence needed" || c.status === "Pending").length,
       readyPickup: store.claims.filter((c) => ["Approved", "Ready for pickup"].includes(c.status)).length,
       userCount: store.users.length,
     }),
@@ -106,27 +112,33 @@ function WorkspaceApp() {
       <AuthPage
         mode={authMode}
         users={store.users}
+        sessionMessage={auth.sessionExpiredMessage}
         onToggleMode={setAuthMode}
-        onSignIn={(user) => {
-          const rId = auth.signIn(user);
-          routerNavigate(getPagePath(ROLE_META[rId].defaultPage), { replace: true });
-          pushToast({
-            title: `Signed in as ${user.name}`,
-            description: `Authorized workspace: ${ROLE_META[rId].label}.`,
-            tone: "info",
-          });
+        onSignIn={async (credentialsOrUser) => {
+          const res = await auth.signIn(credentialsOrUser);
+          if (res?.error) return res;
+          if (res?.user && res?.roleId) {
+            routerNavigate(getPagePath(ROLE_META[res.roleId].defaultPage), { replace: true });
+            pushToast({
+              title: `Signed in as ${res.user.name}`,
+              description: `Authorized workspace: ${ROLE_META[res.roleId].label}.`,
+              tone: "info",
+            });
+          }
+          return res;
         }}
-        onSignUp={(payload) => {
-          const res = auth.signUp(payload);
-          if (res?.error) return { error: res.error };
+        onSignUp={async (payload) => {
+          const res = await auth.signUp(payload);
+          if (res?.error) return res;
           if (res?.user) {
-            routerNavigate(getPagePath(ROLE_META.campus.defaultPage), { replace: true });
+            const targetRole = res.roleId || "campus";
+            routerNavigate(getPagePath(ROLE_META[targetRole].defaultPage), { replace: true });
             pushToast({
               title: `Welcome, ${res.user.name}!`,
               description: `Created Campus User account ${res.user.id}.`,
             });
           }
-          return null;
+          return res;
         }}
       />
     );
@@ -191,9 +203,11 @@ function WorkspaceApp() {
             userId={activeUser.id}
             userName={activeUser.name}
             items={store.items}
-            reports={store.reports}
-            claims={store.claims}
+            reports={isMock ? store.reports : userReports}
+            claims={isMock ? store.claims : userClaims}
             matches={store.matches}
+            loading={!isMock && myActivity.loading}
+            error={!isMock ? myActivity.error : ""}
             onNavigate={navigate}
             onOpenItem={openItem}
           />
@@ -264,6 +278,9 @@ function WorkspaceApp() {
             reports={userReports}
             categories={refData.activeCategoryNames}
             locations={refData.activeLocationNames}
+            loading={!isMock && myActivity.loading}
+            error={!isMock ? myActivity.error : ""}
+            onRefresh={!isMock ? myActivity.refresh : undefined}
             onNavigate={navigate}
             onEditReport={(reportId, payload) => {
               const result = store.updateReport(reportId, payload, activeUser.id, activeUser.name);
@@ -282,7 +299,16 @@ function WorkspaceApp() {
           />
         );
       case "claims":
-        return <MyClaims userId={activeUser.id} claims={store.claims} onNavigate={navigate} />;
+        return (
+          <MyClaims
+            userId={activeUser.id}
+            claims={userClaims}
+            loading={!isMock && myActivity.loading}
+            error={!isMock ? myActivity.error : ""}
+            onRefresh={!isMock ? myActivity.refresh : undefined}
+            onNavigate={navigate}
+          />
+        );
 
       /* Officer */
       case "officer":
@@ -343,6 +369,23 @@ function WorkspaceApp() {
             claims={store.claims}
             items={store.items}
             initialId={taskId}
+            onRefreshDone={({ decision, claimId, autoRejectedCount, message }) => {
+              if (decision === "approve") {
+                pushToast({
+                  title: `Claim ${claimId} approved`,
+                  description:
+                    autoRejectedCount > 0
+                      ? `Item marked Claimed. ${autoRejectedCount} other pending claim(s) auto-rejected.`
+                      : message || "Claim approved.",
+                });
+              } else {
+                pushToast({
+                  title: `Claim ${claimId} rejected`,
+                  description: message || "Rejection recorded.",
+                  tone: "info",
+                });
+              }
+            }}
             onDecide={(claimId, decision, note, pickup) => {
               const result = store.decideClaim(claimId, decision, note, pickup, activeUser.name);
               if (!result?.success) return result;
@@ -416,6 +459,7 @@ function WorkspaceApp() {
           <ManageUsers
             currentUserId={activeUser.id}
             users={store.users}
+            onNotify={(title, description) => pushToast({ title, description, tone: "info" })}
             onAddUser={(payload) => {
               const created = store.addUser(payload, activeUser.name);
               pushToast({ title: `Added ${created.name}`, description: `Assigned ${created.role} (${created.id}).` });
@@ -433,6 +477,7 @@ function WorkspaceApp() {
             locations={refData.locations}
             items={store.items}
             reports={store.reports}
+            onNotify={(title, description) => pushToast({ title, description, tone: "info" })}
             onAddCategory={(name) => {
               const res = refData.addCategory(name, activeUser.name);
               if (res.success) pushToast({ title: "Category added", description: `Created "${res.entry.name}".` });
