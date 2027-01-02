@@ -1,6 +1,7 @@
 export default function Field({
   label,
   hint,
+  error,
   required,
   as = "input",
   options,
@@ -47,7 +48,12 @@ export default function Field({
         </span>
       )}
       {control}
-      {hint && <span className="field-hint">{hint}</span>}
+      {error && (
+        <span className="field-hint" role="alert" style={{ color: "var(--status-danger-fg)" }}>
+          {error}
+        </span>
+      )}
+      {!error && hint && <span className="field-hint">{hint}</span>}
     </label>
   );
 }

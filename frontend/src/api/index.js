@@ -1,4 +1,10 @@
-import { USE_MOCK_API } from "./apiClient";
+import {
+  ApiError,
+  USE_MOCK_API,
+  getAuthToken,
+  setAuthToken,
+  setUnauthorizedHandler,
+} from "./apiClient";
 import { authApi } from "./modules/auth.api";
 import { lostReportsApi } from "./modules/lostReports.api";
 import { foundItemsApi } from "./modules/foundItems.api";
@@ -26,6 +32,11 @@ export const apiService = {
 };
 
 export {
+  ApiError,
+  USE_MOCK_API,
+  getAuthToken,
+  setAuthToken,
+  setUnauthorizedHandler,
   authApi,
   lostReportsApi,
   foundItemsApi,

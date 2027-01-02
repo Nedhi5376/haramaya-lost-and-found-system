@@ -23,6 +23,11 @@ export const CLAIM_STATUS = {
 };
 
 export const STATUS_TONE = {
+  Open: "warn",
+  Matched: "info",
+  Resolved: "success",
+  Cancelled: "neutral",
+  Pending: "warn",
   Available: "success",
   Published: "success",
   Returned: "success",
